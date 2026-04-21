@@ -18,6 +18,8 @@ router = APIRouter(prefix="/accounts", tags=["accounts"])
 
 
 class AccountCreate(PydanticBaseModel):
+    model_config = {"extra": "forbid"}
+
     email: str
     patient_name: str
     patient_age: int
@@ -28,6 +30,8 @@ class AccountCreate(PydanticBaseModel):
 
 
 class AccountUpdate(PydanticBaseModel):
+    model_config = {"extra": "forbid"}
+
     email: Optional[str] = None
     patient_name: Optional[str] = None
     patient_age: Optional[int] = None

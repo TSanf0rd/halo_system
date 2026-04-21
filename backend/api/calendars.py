@@ -19,6 +19,8 @@ router = APIRouter(prefix="/calendars", tags=["calendars"])
 
 
 class CalendarCreate(PydanticBaseModel):
+    model_config = {"extra": "forbid"}
+
     account_id: str
     provider: str
     external_calendar_id: str

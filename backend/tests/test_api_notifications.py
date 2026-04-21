@@ -142,3 +142,31 @@ class TestPreferenceApi:
             },
         )
         assert resp.status_code == 422
+
+    def test_create_unknown_field_422(self, client, session, sample_account):
+        resp = client.post(
+            "/api/v1/notifications/preferences",
+            json={
+                "account_id": sample_account.id,
+                "alert_email": "extra@a.com",
+                "alert_types": ["schedule_confirmation"],
+                "bogus_field": "nope",
+            },
+        )
+        assert resp.status_code == 422
+
+    def test_update_unknown_field_422(self, client, session, sample_account):
+        create_resp = client.post(
+            "/api/v1/notifications/preferences",
+            json={
+                "account_id": sample_account.id,
+                "alert_email": "updextra@a.com",
+                "alert_types": ["schedule_confirmation"],
+            },
+        )
+        pref_id = create_resp.json()["id"]
+        resp = client.patch(
+            f"/api/v1/notifications/preferences/{pref_id}",
+            json={"bogus_field": "nope"},
+        )
+        assert resp.status_code == 422

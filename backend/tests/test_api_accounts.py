@@ -76,3 +76,23 @@ class TestAccountApi:
             json={"email": "bad@example.com"},
         )
         assert resp.status_code == 422
+
+    def test_create_unknown_field_422(self, client):
+        resp = client.post(
+            "/api/v1/accounts",
+            json={
+                "email": "extra@example.com",
+                "patient_name": "X",
+                "patient_age": 50,
+                "patient_diagnosis_stage": "mild",
+                "bogus_field": "nope",
+            },
+        )
+        assert resp.status_code == 422
+
+    def test_update_unknown_field_422(self, client, session, sample_account):
+        resp = client.patch(
+            f"/api/v1/accounts/{sample_account.id}",
+            json={"bogus_field": "nope"},
+        )
+        assert resp.status_code == 422

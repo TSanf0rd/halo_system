@@ -18,12 +18,16 @@ router = APIRouter(prefix="/notifications/preferences", tags=["notifications"])
 
 
 class PreferenceCreate(PydanticBaseModel):
+    model_config = {"extra": "forbid"}
+
     account_id: str
     alert_email: str
     alert_types: List[str]
 
 
 class PreferenceUpdate(PydanticBaseModel):
+    model_config = {"extra": "forbid"}
+
     alert_email: Optional[str] = None
     alert_types: Optional[List[str]] = None
 
