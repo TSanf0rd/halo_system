@@ -82,14 +82,14 @@ Swagger wins.
 ## Conventions
 
 - **IDs** are UUID strings (36 chars, e.g. `fb305568-bd28-400c-b733-65bf6c978480`).
-- **Timestamps** are ISO-8601 strings from the server (`created_at`, `updated_at`, `last_synced_at`).
-- **PATCH** takes partial bodies — only fields present in the request are changed. Fields not listed in the "patchable" set below return 422.
+- **Timestamps** are UTC ISO-8601 with a `+00:00` offset (e.g. `2026-04-21T19:08:31.381705+00:00`). Applies to `created_at`, `updated_at`, `last_synced_at`.
+- **PATCH** takes partial bodies — only fields present in the request are changed. Only `PATCH /calendars/{id}` rejects unknown fields with `422`; on the other four resources unknown fields are silently ignored (tracked in [#13](https://github.com/copper-head/halo_system/issues/13)).
 - **DELETE** returns `204 No Content` on success with an empty body.
 - **Errors** (see `backend/main.py` for mapping):
-  - `404` — resource not found
-  - `409` — resource already exists (e.g., re-linking the same tag+anchor)
+  - `404` — resource not found (or FK target missing, e.g. unknown `owner_account_id` or `account_id`)
+  - `409` — uniqueness conflict (duplicate account `email`, re-linking an existing tag+anchor pair)
   - `403` — access denied (e.g., a tag trying to link to a private anchor it doesn't own)
-  - `422` — request body/query fails Pydantic validation, unknown enum value, or attempt to PATCH a non-patchable field
+  - `422` — request body/query fails Pydantic validation, invalid enum value (e.g. unknown `visibility`, unknown `alert_types`), or a domain rule violation (e.g. visibility/owner mismatch)
 
 ---
 
@@ -129,8 +129,8 @@ Optional: `patient_notes` (default `""`), `caretaker_name`, `caretaker_email`.
   "patient_notes": "",
   "caretaker_name": "John Doe",
   "caretaker_email": "john@example.com",
-  "created_at": "2026-04-21T19:08:31.381705",
-  "updated_at": "2026-04-21T19:08:31.381714"
+  "created_at": "2026-04-21T19:08:31.381705+00:00",
+  "updated_at": "2026-04-21T19:08:31.381714+00:00"
 }
 ```
 
@@ -218,12 +218,12 @@ Required: `label`. Defaults: `visibility="public"`, `signal_threshold=-70.0`, `s
   "owner_account_id": null,
   "signal_threshold": -70.0,
   "status": "active",
-  "created_at": "2026-04-21T19:10:00.000000",
-  "updated_at": "2026-04-21T19:10:00.000000"
+  "created_at": "2026-04-21T19:10:00.000000+00:00",
+  "updated_at": "2026-04-21T19:10:00.000000+00:00"
 }
 ```
 
-**Errors:** `422` if visibility/owner pair is invalid or `owner_account_id` references a nonexistent account.
+**Errors:** `422` if the visibility/owner pair is invalid; `404` if `owner_account_id` references a nonexistent account.
 
 ### `GET /anchors`
 
@@ -252,7 +252,7 @@ Partial update. Patchable fields: `label`, `visibility`, `owner_account_id`, `si
 - Changing `visibility` to `"public"` automatically clears `owner_account_id` to `null`.
 - Changing `visibility` to `"private"` requires `owner_account_id` in the same request body; otherwise `422`.
 
-**Response `200`:** Updated anchor object. **`404`** if not found, **`422`** on visibility/owner mismatch.
+**Response `200`:** Updated anchor object. **`404`** if the anchor doesn't exist *or* a new `owner_account_id` references a missing account. **`422`** on visibility/owner mismatch.
 
 ### `DELETE /anchors/{id}`
 
@@ -287,8 +287,8 @@ Required: `account_id`. Optional: `label` (nullable), `status` (default `"active
   "account_id": "fb305568-bd28-400c-b733-65bf6c978480",
   "label": "Jane's keychain",
   "status": "active",
-  "created_at": "2026-04-21T19:11:00.000000",
-  "updated_at": "2026-04-21T19:11:00.000000"
+  "created_at": "2026-04-21T19:11:00.000000+00:00",
+  "updated_at": "2026-04-21T19:11:00.000000+00:00"
 }
 ```
 
@@ -312,10 +312,9 @@ GET /api/v1/tags?account_id=fb305568-bd28-400c-b733-65bf6c978480
 
 ### `PATCH /tags/{id}`
 
-Partial update. Patchable fields: `label`, `status` only. `account_id` is **not**
-patchable — including it in the body returns `422`.
+Partial update. Patchable fields: `label`, `status` only. Other fields (including `account_id`) are silently ignored — see [#13](https://github.com/copper-head/halo_system/issues/13).
 
-**Response `200`:** Updated tag object.
+**Response `200`:** Updated tag object. **`404`** if not found.
 
 ### `DELETE /tags/{id}`
 
@@ -396,8 +395,8 @@ All three fields required.
   "external_calendar_id": "primary",
   "sync_status": "syncing",
   "last_synced_at": null,
-  "created_at": "2026-04-21T19:13:00.000000",
-  "updated_at": "2026-04-21T19:13:00.000000"
+  "created_at": "2026-04-21T19:13:00.000000+00:00",
+  "updated_at": "2026-04-21T19:13:00.000000+00:00"
 }
 ```
 
@@ -422,7 +421,7 @@ GET /api/v1/calendars?account_id=fb305568-bd28-400c-b733… # scoped
 ```json
 {
   "sync_status": "synced",
-  "last_synced_at": "2026-04-21T19:15:00Z"
+  "last_synced_at": "2026-04-21T19:15:00+00:00"
 }
 ```
 
@@ -465,8 +464,8 @@ All three fields required.
   "account_id": "fb305568-bd28-400c-b733-65bf6c978480",
   "alert_email": "alerts@example.com",
   "alert_types": ["mozo_departure", "schedule_confirmation"],
-  "created_at": "2026-04-21T19:16:00.000000",
-  "updated_at": "2026-04-21T19:16:00.000000"
+  "created_at": "2026-04-21T19:16:00.000000+00:00",
+  "updated_at": "2026-04-21T19:16:00.000000+00:00"
 }
 ```
 
@@ -491,11 +490,11 @@ GET /api/v1/notifications/preferences?account_id=fb305568-bd28-400c-b733…
 
 ### `PATCH /notifications/preferences/{id}`
 
-Patchable fields: `alert_email`, `alert_types` only. Any other field returns `422`.
+Patchable fields: `alert_email`, `alert_types` only. Other fields are silently ignored — see [#13](https://github.com/copper-head/halo_system/issues/13).
 `alert_types` is re-normalized on update (dedup + `schedule_confirmation` enforced).
 Passing `alert_types: null` returns `422`.
 
-**Response `200`:** Updated preference object.
+**Response `200`:** Updated preference object. **`404`** if not found.
 
 ### `DELETE /notifications/preferences/{id}`
 
