@@ -83,7 +83,7 @@ Swagger wins.
 
 - **IDs** are UUID strings (36 chars, e.g. `fb305568-bd28-400c-b733-65bf6c978480`).
 - **Timestamps** are UTC ISO-8601 with a `+00:00` offset (e.g. `2026-04-21T19:08:31.381705+00:00`). Applies to `created_at`, `updated_at`, `last_synced_at`.
-- **PATCH** takes partial bodies — only fields present in the request are changed. Only `PATCH /calendars/{id}` rejects unknown fields with `422`; on the other four resources unknown fields are silently ignored (tracked in [#13](https://github.com/copper-head/halo_system/issues/13)).
+- **PATCH** takes partial bodies — only fields present in the request are changed. Unknown fields (including non-patchable ones like `account_id`) are rejected with `422` — every `*Create` and `*Update` schema sets `extra="forbid"`.
 - **DELETE** returns `204 No Content` on success with an empty body.
 - **Errors** (see `backend/main.py` for mapping):
   - `404` — resource not found (or FK target missing, e.g. unknown `owner_account_id` or `account_id`)
@@ -312,7 +312,7 @@ GET /api/v1/tags?account_id=fb305568-bd28-400c-b733-65bf6c978480
 
 ### `PATCH /tags/{id}`
 
-Partial update. Patchable fields: `label`, `status` only. Other fields (including `account_id`) are silently ignored — see [#13](https://github.com/copper-head/halo_system/issues/13).
+Partial update. Patchable fields: `label`, `status` only. `account_id` and any other unknown field return `422`.
 
 **Response `200`:** Updated tag object. **`404`** if not found.
 
@@ -490,7 +490,7 @@ GET /api/v1/notifications/preferences?account_id=fb305568-bd28-400c-b733…
 
 ### `PATCH /notifications/preferences/{id}`
 
-Patchable fields: `alert_email`, `alert_types` only. Other fields are silently ignored — see [#13](https://github.com/copper-head/halo_system/issues/13).
+Patchable fields: `alert_email`, `alert_types` only. Any other field returns `422`.
 `alert_types` is re-normalized on update (dedup + `schedule_confirmation` enforced).
 Passing `alert_types: null` returns `422`.
 

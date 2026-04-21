@@ -146,3 +146,15 @@ class TestCalendarApi:
     def test_delete_calendar_not_found(self, client):
         resp = client.delete("/api/v1/calendars/nonexistent")
         assert resp.status_code == 404
+
+    def test_create_unknown_field_422(self, client, session, sample_account):
+        resp = client.post(
+            "/api/v1/calendars",
+            json={
+                "account_id": sample_account.id,
+                "provider": "google",
+                "external_calendar_id": "ext-extra-1",
+                "bogus_field": "nope",
+            },
+        )
+        assert resp.status_code == 422

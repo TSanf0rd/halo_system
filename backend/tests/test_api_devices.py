@@ -63,6 +63,20 @@ class TestAnchorApi:
         )
         assert resp.status_code == 422
 
+    def test_create_unknown_field_422(self, client):
+        resp = client.post(
+            "/api/v1/anchors",
+            json={"label": "Bad", "visibility": "public", "bogus_field": "nope"},
+        )
+        assert resp.status_code == 422
+
+    def test_update_unknown_field_422(self, client, session, sample_anchor_public):
+        resp = client.patch(
+            f"/api/v1/anchors/{sample_anchor_public.id}",
+            json={"bogus_field": "nope"},
+        )
+        assert resp.status_code == 422
+
 
 class TestTagApi:
     def test_create_tag(self, client, session, sample_account):
@@ -103,6 +117,20 @@ class TestTagApi:
     def test_delete_tag_not_found(self, client):
         resp = client.delete("/api/v1/tags/nonexistent")
         assert resp.status_code == 404
+
+    def test_create_unknown_field_422(self, client, session, sample_account):
+        resp = client.post(
+            "/api/v1/tags",
+            json={"account_id": sample_account.id, "bogus_field": "nope"},
+        )
+        assert resp.status_code == 422
+
+    def test_update_unknown_field_422(self, client, session, sample_tag):
+        resp = client.patch(
+            f"/api/v1/tags/{sample_tag.id}",
+            json={"account_id": "x", "bogus_field": "nope"},
+        )
+        assert resp.status_code == 422
 
 
 class TestAssociationApi:

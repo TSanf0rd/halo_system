@@ -16,6 +16,8 @@ from backend.devices import service
 
 
 class AnchorCreate(PydanticBaseModel):
+    model_config = {"extra": "forbid"}
+
     label: str
     visibility: str = "public"
     owner_account_id: Optional[str] = None
@@ -24,6 +26,8 @@ class AnchorCreate(PydanticBaseModel):
 
 
 class AnchorUpdate(PydanticBaseModel):
+    model_config = {"extra": "forbid"}
+
     label: Optional[str] = None
     visibility: Optional[str] = None
     owner_account_id: Optional[str] = None
@@ -32,12 +36,16 @@ class AnchorUpdate(PydanticBaseModel):
 
 
 class TagCreate(PydanticBaseModel):
+    model_config = {"extra": "forbid"}
+
     account_id: str
     label: Optional[str] = None
     status: str = "active"
 
 
 class TagUpdate(PydanticBaseModel):
+    model_config = {"extra": "forbid"}
+
     label: Optional[str] = None
     status: Optional[str] = None
 
