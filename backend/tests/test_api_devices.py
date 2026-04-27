@@ -85,7 +85,42 @@ class TestTagApi:
             json={"account_id": sample_account.id, "label": "API Tag"},
         )
         assert resp.status_code == 201
-        assert resp.json()["label"] == "API Tag"
+        data = resp.json()
+        assert data["label"] == "API Tag"
+        assert data["hardware_id"] is not None
+        assert 1 <= data["hardware_id"] <= 65535
+
+    def test_create_tag_with_hardware_id(self, client, session, sample_account):
+        resp = client.post(
+            "/api/v1/tags",
+            json={"account_id": sample_account.id, "label": "API Tag", "hardware_id": 42},
+        )
+        assert resp.status_code == 201
+        assert resp.json()["hardware_id"] == 42
+
+    def test_create_tag_rejects_duplicate_hardware_id(self, client, session, sample_account):
+        resp = client.post(
+            "/api/v1/tags",
+            json={"account_id": sample_account.id, "label": "First", "hardware_id": 77},
+        )
+        assert resp.status_code == 201
+        resp2 = client.post(
+            "/api/v1/tags",
+            json={"account_id": sample_account.id, "label": "Second", "hardware_id": 77},
+        )
+        assert resp2.status_code == 409
+
+    def test_create_tag_rejects_out_of_range_hardware_id(self, client, session, sample_account):
+        resp = client.post(
+            "/api/v1/tags",
+            json={"account_id": sample_account.id, "label": "Bad", "hardware_id": 0},
+        )
+        assert resp.status_code == 422
+        resp2 = client.post(
+            "/api/v1/tags",
+            json={"account_id": sample_account.id, "label": "Bad", "hardware_id": 65536},
+        )
+        assert resp2.status_code == 422
 
     def test_get_tag(self, client, session, sample_tag):
         resp = client.get(f"/api/v1/tags/{sample_tag.id}")
@@ -109,6 +144,13 @@ class TestTagApi:
         )
         assert resp.status_code == 200
         assert resp.json()["label"] == "Renamed Tag"
+
+    def test_update_tag_hardware_id(self, client, session, sample_tag):
+        resp = client.patch(
+            f"/api/v1/tags/{sample_tag.id}", json={"hardware_id": 999}
+        )
+        assert resp.status_code == 200
+        assert resp.json()["hardware_id"] == 999
 
     def test_delete_tag(self, client, session, sample_tag):
         resp = client.delete(f"/api/v1/tags/{sample_tag.id}")

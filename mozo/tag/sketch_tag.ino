@@ -2,10 +2,13 @@
 #include "esp_sleep.h"
 
 // --- Configuration ---
+// NOTE: This file is a template. Do NOT flash it directly.
+// Run `python mozo/tag/provision.py` to generate a flashable sketch
+// with the correct HALO_TAG_ID bound to your backend tag record.
 #define DEEP_SLEEP_TIME_SEC  120ULL  // 2 minutes
 #define ADV_DURATION_MS      1500    // 1.5s of advertising
 #define HALO_COMPANY_ID      0xFFFF  // Company ID for manufacturer data
-#define HALO_TAG_ID          1
+#define HALO_TAG_ID          {{HALO_TAG_ID}}
 
 // Set to true for development (waits 3 min), false for production (deep sleep)
 #define IS_DEV               true

@@ -1,5 +1,7 @@
 """Device service functions — Anchor, Tag, and AnchorTagAssociation CRUD."""
 
+import random
+
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
@@ -44,7 +46,36 @@ _ANCHOR_PATCHABLE_FIELDS = frozenset({
     "label", "visibility", "owner_account_id", "signal_threshold", "status",
 })
 
-_TAG_PATCHABLE_FIELDS = frozenset({"label", "status"})
+_TAG_PATCHABLE_FIELDS = frozenset({"label", "status", "hardware_id"})
+
+
+def _validate_hardware_id(session: Session, hardware_id: int | None) -> None:
+    """Validate that hardware_id is a valid uint16 and unique."""
+    if hardware_id is None:
+        return
+    if not isinstance(hardware_id, int) or hardware_id < 1 or hardware_id > 65535:
+        raise ValidationError(
+            f"hardware_id must be an integer between 1 and 65535, got {hardware_id!r}"
+        )
+    existing = session.exec(
+        select(Tag).where(Tag.hardware_id == hardware_id)
+    ).first()
+    if existing:
+        raise AlreadyExistsError(
+            f"hardware_id {hardware_id} is already in use"
+        )
+
+
+def _generate_hardware_id(session: Session) -> int:
+    """Generate a random unique uint16 hardware_id."""
+    for _ in range(100):
+        candidate = random.randint(1, 65535)
+        existing = session.exec(
+            select(Tag).where(Tag.hardware_id == candidate)
+        ).first()
+        if not existing:
+            return candidate
+    raise RuntimeError("Unable to generate a unique hardware_id after 100 attempts")
 
 
 # ---------------------------------------------------------------------------
@@ -146,8 +177,13 @@ def delete_anchor(session: Session, anchor_id: str) -> None:
 
 
 def create_tag(session: Session, account_id: str, **kwargs) -> Tag:
-    """Create a tag for an account."""
+    """Create a tag for an account. Auto-generates hardware_id if not provided."""
     _validate_account_exists(session, account_id)
+    hardware_id = kwargs.get("hardware_id")
+    if hardware_id is not None:
+        _validate_hardware_id(session, hardware_id)
+    else:
+        kwargs["hardware_id"] = _generate_hardware_id(session)
     tag = Tag(account_id=account_id, **kwargs)
     session.add(tag)
     session.flush()
@@ -182,6 +218,11 @@ def update_tag(session: Session, tag_id: str, **kwargs) -> Tag:
             f"Cannot patch fields: {sorted(disallowed)}. "
             f"Patchable fields: {sorted(_TAG_PATCHABLE_FIELDS)}"
         )
+
+    if "hardware_id" in kwargs:
+        new_hw = kwargs["hardware_id"]
+        if new_hw is not None and new_hw != tag.hardware_id:
+            _validate_hardware_id(session, new_hw)
 
     for key, value in kwargs.items():
         setattr(tag, key, value)
