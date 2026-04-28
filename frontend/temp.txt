@@ -1,0 +1,25 @@
+// Project Structure:
+// frontend/
+// ├── Dockerfile
+// ├── docker-compose.yml
+// ├── package.json
+// ├── playwright.config.ts
+// ├── tests/
+// │   ├── homepage.spec.ts
+// │   ├── auth.spec.ts
+// │   ├── portal.spec.ts
+// │   ├── admin.spec.ts
+// ├── public/
+// │   └── index.html
+// └── src/
+//     ├── main.tsx
+//     ├── App.tsx
+//     ├── pages/
+//     │   ├── Home.tsx
+//     │   ├── Login.tsx
+//     │   ├── Register.tsx
+//     │   ├── ClientPortal.tsx
+//     │   ├── TagManagement.tsx
+//     │   └── Admin.tsx
+//     └── components/
+//         └── Navbar.tsx

@@ -15,18 +15,14 @@ cd /app
 # --reload is fine here because the compose file bind-mounts the repo
 # into /app; production would drop this flag and switch to gunicorn.
 #
-# Scope the reloader explicitly. With a full-repo bind-mount uvicorn
-# would otherwise watch frontend/node_modules/, test-results/, .flow/
-# and similar — which on many hosts blows past inotify limits or just
-# pegs CPU. Only the Python source and served static files actually
-# matter for reload.
+# Scope the reloader to backend/. The frontend now runs as its own
+# Vite service (frontend/docker-compose.yml) and is no longer served
+# by this process, so watching frontend/ would just churn the reloader
+# on unrelated edits.
 exec uvicorn backend.main:app \
     --host 0.0.0.0 \
     --port 8000 \
     --reload \
     --reload-dir /app/backend \
-    --reload-dir /app/frontend \
-    --reload-exclude '**/node_modules/**' \
     --reload-exclude '**/__pycache__/**' \
-    --reload-exclude '**/.pytest_cache/**' \
-    --reload-exclude '**/test-results/**'
+    --reload-exclude '**/.pytest_cache/**'

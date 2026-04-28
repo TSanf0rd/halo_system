@@ -26,13 +26,13 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for detailed design notes.
 
 ### Quickstart — Docker (recommended)
 
-Runs the backend + frontend static files in a single container with SQLite and hot reload. Migrations are applied automatically on container start.
+Runs the backend container with SQLite and hot reload. Migrations are applied automatically on container start. The frontend is a separate Vite service (`frontend/docker-compose.yml`) and is no longer bundled with the backend.
 
 ```bash
 ./scripts/docker-dev.sh            # equivalent to: docker compose up --build
 ```
 
-Then open http://localhost:8000 (UI) and http://localhost:8000/docs (API docs).
+Then open http://localhost:8000/docs (API docs). For the frontend UI, run `docker compose up` from `frontend/` and open http://localhost:5173.
 
 The SQLite database lives on a named Docker volume (`halo_data`) so it survives `docker compose down` + `docker compose up`. To wipe it:
 
