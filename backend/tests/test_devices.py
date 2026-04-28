@@ -97,6 +97,18 @@ class TestTagCrud:
         with pytest.raises(ValidationError, match="hardware_id"):
             create_tag(session, sample_account.id, label="T1", hardware_id=-1)
 
+    def test_create_tag_translates_db_unique_violation(
+        self, monkeypatch, session, sample_account
+    ):
+        """Even if the SELECT pre-check is bypassed (race window), the DB
+        unique constraint must surface as AlreadyExistsError, not a 500."""
+        from backend.devices import service
+
+        create_tag(session, sample_account.id, label="First", hardware_id=4242)
+        monkeypatch.setattr(service, "_validate_hardware_id", lambda *a, **kw: None)
+        with pytest.raises(AlreadyExistsError, match="4242"):
+            create_tag(session, sample_account.id, label="Racer", hardware_id=4242)
+
     def test_get_tag(self, session, sample_tag):
         tag = get_tag(session, sample_tag.id)
         assert tag.id == sample_tag.id

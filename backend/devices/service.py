@@ -75,7 +75,25 @@ def _generate_hardware_id(session: Session) -> int:
         ).first()
         if not existing:
             return candidate
-    raise RuntimeError("Unable to generate a unique hardware_id after 100 attempts")
+    raise AlreadyExistsError(
+        "Unable to allocate a free hardware_id after 100 attempts"
+    )
+
+
+def _flush_tag_or_raise(session: Session, hardware_id: int | None) -> None:
+    """Flush the session and translate a hardware_id unique-constraint
+    violation into AlreadyExistsError. Closes the TOCTOU window between
+    _validate_hardware_id and the actual INSERT/UPDATE."""
+    try:
+        session.flush()
+    except IntegrityError as exc:
+        session.rollback()
+        msg = str(exc.orig).lower()
+        if "hardware_id" in msg or "uq_tags_hardware_id" in msg or "unique" in msg:
+            raise AlreadyExistsError(
+                f"hardware_id {hardware_id} is already in use"
+            ) from exc
+        raise
 
 
 # ---------------------------------------------------------------------------
@@ -186,7 +204,7 @@ def create_tag(session: Session, account_id: str, **kwargs) -> Tag:
         kwargs["hardware_id"] = _generate_hardware_id(session)
     tag = Tag(account_id=account_id, **kwargs)
     session.add(tag)
-    session.flush()
+    _flush_tag_or_raise(session, kwargs.get("hardware_id"))
     session.refresh(tag)
     return tag
 
@@ -228,7 +246,7 @@ def update_tag(session: Session, tag_id: str, **kwargs) -> Tag:
         setattr(tag, key, value)
 
     session.add(tag)
-    session.flush()
+    _flush_tag_or_raise(session, kwargs.get("hardware_id", tag.hardware_id))
     session.refresh(tag)
     return tag
 
