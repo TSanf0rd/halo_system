@@ -39,6 +39,7 @@ class TagCreate(PydanticBaseModel):
     model_config = {"extra": "forbid"}
 
     account_id: str
+    hardware_id: Optional[int] = None
     label: Optional[str] = None
     status: str = "active"
 
@@ -46,6 +47,7 @@ class TagCreate(PydanticBaseModel):
 class TagUpdate(PydanticBaseModel):
     model_config = {"extra": "forbid"}
 
+    hardware_id: Optional[int] = None
     label: Optional[str] = None
     status: Optional[str] = None
 
@@ -111,7 +113,13 @@ tags_router = APIRouter(prefix="/tags", tags=["tags"])
 
 @tags_router.post("", status_code=201)
 def create_tag(body: TagCreate, session: DBSession):
-    return service.create_tag(session, body.account_id, label=body.label, status=body.status)
+    return service.create_tag(
+        session,
+        body.account_id,
+        hardware_id=body.hardware_id,
+        label=body.label,
+        status=body.status,
+    )
 
 
 @tags_router.get("")

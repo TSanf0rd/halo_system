@@ -75,6 +75,40 @@ class TestTagCrud:
         assert tag.account_id == sample_account.id
         assert tag.label == "T1"
 
+    def test_create_tag_auto_generates_hardware_id(self, session, sample_account):
+        tag = create_tag(session, sample_account.id, label="T1")
+        assert tag.hardware_id is not None
+        assert 1 <= tag.hardware_id <= 65535
+
+    def test_create_tag_with_manual_hardware_id(self, session, sample_account):
+        tag = create_tag(session, sample_account.id, label="T1", hardware_id=42)
+        assert tag.hardware_id == 42
+
+    def test_create_tag_rejects_duplicate_hardware_id(self, session, sample_account):
+        create_tag(session, sample_account.id, label="First", hardware_id=99)
+        with pytest.raises(AlreadyExistsError):
+            create_tag(session, sample_account.id, label="Second", hardware_id=99)
+
+    def test_create_tag_rejects_out_of_range_hardware_id(self, session, sample_account):
+        with pytest.raises(ValidationError, match="hardware_id"):
+            create_tag(session, sample_account.id, label="T1", hardware_id=0)
+        with pytest.raises(ValidationError, match="hardware_id"):
+            create_tag(session, sample_account.id, label="T1", hardware_id=65536)
+        with pytest.raises(ValidationError, match="hardware_id"):
+            create_tag(session, sample_account.id, label="T1", hardware_id=-1)
+
+    def test_create_tag_translates_db_unique_violation(
+        self, monkeypatch, session, sample_account
+    ):
+        """Even if the SELECT pre-check is bypassed (race window), the DB
+        unique constraint must surface as AlreadyExistsError, not a 500."""
+        from backend.devices import service
+
+        create_tag(session, sample_account.id, label="First", hardware_id=4242)
+        monkeypatch.setattr(service, "_validate_hardware_id", lambda *a, **kw: None)
+        with pytest.raises(AlreadyExistsError, match="4242"):
+            create_tag(session, sample_account.id, label="Racer", hardware_id=4242)
+
     def test_get_tag(self, session, sample_tag):
         tag = get_tag(session, sample_tag.id)
         assert tag.id == sample_tag.id
@@ -189,6 +223,30 @@ class TestPatchableFieldAllowlist:
 
         with pytest.raises(ValidationError, match="Cannot patch"):
             update_tag(session, sample_tag.id, account_id="other-account")
+
+
+class TestTagHardwareIdUpdate:
+    def test_patch_hardware_id(self, session, sample_tag):
+        from backend.devices.service import update_tag
+
+        updated = update_tag(session, sample_tag.id, hardware_id=123)
+        assert updated.hardware_id == 123
+
+    def test_patch_hardware_id_rejects_duplicate(self, session, sample_account):
+        from backend.devices.service import update_tag
+
+        tag1 = create_tag(session, sample_account.id, label="T1", hardware_id=200)
+        tag2 = create_tag(session, sample_account.id, label="T2", hardware_id=201)
+        with pytest.raises(AlreadyExistsError):
+            update_tag(session, tag2.id, hardware_id=200)
+
+    def test_patch_hardware_id_rejects_out_of_range(self, session, sample_tag):
+        from backend.devices.service import update_tag
+
+        with pytest.raises(ValidationError, match="hardware_id"):
+            update_tag(session, sample_tag.id, hardware_id=0)
+        with pytest.raises(ValidationError, match="hardware_id"):
+            update_tag(session, sample_tag.id, hardware_id=65536)
 
 
 class TestListAnchorsForAccount:

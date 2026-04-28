@@ -3,7 +3,7 @@
 from datetime import datetime, timezone
 from typing import Optional
 
-from sqlalchemy import Column, DateTime, Float, ForeignKey, String, func
+from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String, func
 from sqlmodel import Field, SQLModel
 
 from backend.core.models import BaseModel, created_at_field, id_field, updated_at_field
@@ -56,6 +56,10 @@ class Tag(BaseModel, table=True):
             ForeignKey("accounts.id", ondelete="CASCADE"),
             nullable=False,
         ),
+    )
+    hardware_id: Optional[int] = Field(
+        default=None,
+        sa_column=Column(Integer, unique=True, nullable=True),
     )
     label: Optional[str] = Field(default=None)
     status: str = Field(default="active", nullable=False)
