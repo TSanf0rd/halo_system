@@ -41,7 +41,20 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
-    """Run migrations in 'online' mode."""
+    """Run migrations in 'online' mode.
+
+    Honors a pre-opened connection passed via ``config.attributes["connection"]``
+    — this is the standard Alembic pattern for test suites that want to share
+    an engine with the migration run (so in-memory SQLite, StaticPool, etc.
+    all see the same tables).
+    """
+    injected = config.attributes.get("connection")
+    if injected is not None:
+        context.configure(connection=injected, target_metadata=target_metadata)
+        with context.begin_transaction():
+            context.run_migrations()
+        return
+
     connectable = engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
