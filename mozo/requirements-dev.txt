@@ -1,0 +1,2 @@
+# MoZo development dependencies (testing)
+pytest>=8.0
