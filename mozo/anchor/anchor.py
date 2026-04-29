@@ -34,12 +34,8 @@ def _get_json(url: str) -> list | dict:
 def discover_tag_ids(backend_url: str, account_id: str) -> set[int]:
     """Query backend for all hardware_ids belonging to an account."""
     url = f"{backend_url}/api/v1/tags?account_id={account_id}"
-    try:
-        tags = _get_json(url)
-        return {tag["hardware_id"] for tag in tags if tag.get("hardware_id")}
-    except urllib.error.URLError as exc:
-        print(f"Warning: failed to fetch tags from backend: {exc.reason}", file=sys.stderr)
-        return set()
+    tags = _get_json(url)
+    return {tag["hardware_id"] for tag in tags if tag.get("hardware_id")}
 
 
 def _percentile(sorted_samples, p):
@@ -131,7 +127,7 @@ async def main():
         "--tag-id",
         type=int,
         action="append",
-        help="Hardware ID of a tag to monitor (1-65535). Repeatable. Default: 1",
+        help="Hardware ID of a tag to monitor (1-65535). Repeatable.",
     )
     parser.add_argument(
         "--account-id",
@@ -145,15 +141,30 @@ async def main():
     )
     args = parser.parse_args()
 
-    monitored_tag_ids: set[int] = set(args.tag_id) if args.tag_id else {1}
+    if args.tag_id:
+        monitored_tag_ids: set[int] = set(args.tag_id)
+    elif args.account_id:
+        try:
+            discovered = discover_tag_ids(args.backend_url, args.account_id)
+        except urllib.error.URLError as exc:
+            print(
+                f"Error: could not reach backend at {args.backend_url} to discover tags: {exc.reason}",
+                file=sys.stderr,
+            )
+            sys.exit(1)
 
-    if args.account_id:
-        discovered = discover_tag_ids(args.backend_url, args.account_id)
-        if discovered:
-            monitored_tag_ids = discovered
-            print(f"Discovered {len(monitored_tag_ids)} tag(s) from backend")
-        else:
-            print("Warning: backend discovery returned no tags; using CLI defaults")
+        if not discovered:
+            print(
+                f"Error: account '{args.account_id}' has no tags configured on the backend.",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+
+        monitored_tag_ids = discovered
+        print(f"Discovered {len(monitored_tag_ids)} tag(s) from backend")
+    else:
+        print("Error: either --tag-id or --account-id is required.", file=sys.stderr)
+        sys.exit(1)
 
     print(f"Halo Anchor started. Monitoring tag IDs: {sorted(monitored_tag_ids)}")
     print("Press Ctrl+C to stop.\n")
