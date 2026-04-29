@@ -274,17 +274,19 @@ its tags; deleting a tag cascades to its anchor associations.
 ```json
 {
   "account_id": "fb305568-bd28-400c-b733-65bf6c978480",
+  "hardware_id": 42,
   "label": "Jane's keychain"
 }
 ```
 
-Required: `account_id`. Optional: `label` (nullable), `status` (default `"active"`).
+Required: `account_id`. Optional: `hardware_id` (uint16, auto-generated if omitted), `label` (nullable), `status` (default `"active"`).
 
 **Response `201`:**
 ```json
 {
   "id": "88ae12d4-3e1a-4a5f-b2f6-6d21d0b95dd1",
   "account_id": "fb305568-bd28-400c-b733-65bf6c978480",
+  "hardware_id": 42,
   "label": "Jane's keychain",
   "status": "active",
   "created_at": "2026-04-21T19:11:00.000000+00:00",
@@ -312,7 +314,7 @@ GET /api/v1/tags?account_id=fb305568-bd28-400c-b733-65bf6c978480
 
 ### `PATCH /tags/{id}`
 
-Partial update. Patchable fields: `label`, `status` only. `account_id` and any other unknown field return `422`.
+Partial update. Patchable fields: `label`, `status`, `hardware_id`. `account_id` and any other unknown field return `422`.
 
 **Response `200`:** Updated tag object. **`404`** if not found.
 
