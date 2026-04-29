@@ -11,6 +11,7 @@ import urllib.error
 import urllib.request
 
 from bleak import BleakScanner
+from collections import defaultdict
 
 # --- Constants ---
 HALO_COMPANY_ID = 0xFFFF
@@ -18,10 +19,9 @@ BURST_TIMEOUT_SEC = 2.0
 RSSI_THRESHOLD = -90
 
 # --- State ---
-rssi_buffer = []
-last_packet_time = None
-current_tag_id = None
-current_battery = None
+rssi_buffers: dict[int, list[float]] = defaultdict(list)
+last_packet_times: dict[int, float] = {}
+batteries: dict[int, int] = {}
 
 
 def _get_json(url: str) -> list | dict:
@@ -72,43 +72,40 @@ def filter_outliers_iqr(samples):
     return [s for s in samples if lower_bound <= s <= upper_bound]
 
 
-def process_burst(monitored_tag_ids: set[int]):
-    """Process buffered RSSI samples and report range status."""
-    global rssi_buffer, current_tag_id, current_battery
-
-    if not rssi_buffer:
+def process_burst(tag_id: int) -> None:
+    """Process buffered RSSI samples for a specific tag and report range status."""
+    buffer = rssi_buffers.get(tag_id, [])
+    if not buffer:
         return
 
-    original_count = len(rssi_buffer)
-    filtered = filter_outliers_iqr(rssi_buffer)
+    original_count = len(buffer)
+    filtered = filter_outliers_iqr(buffer)
     filtered_count = len(filtered)
 
     if filtered_count == 0:
-        print("No samples after filtering")
-        rssi_buffer.clear()
+        print(f"Tag {hex(tag_id)}: no samples after filtering")
+        rssi_buffers[tag_id].clear()
         return
 
     mean_rssi = sum(filtered) / len(filtered)
     status = "IN RANGE" if mean_rssi >= RSSI_THRESHOLD else "OUT OF RANGE"
+    battery = batteries.get(tag_id)
 
     print(f"\n--- [HALO BURST PROCESSED] ---")
-    print(f"Tag ID:     {hex(current_tag_id)}")
-    print(f"Battery:    {current_battery}%")
+    print(f"Tag ID:     {hex(tag_id)}")
+    print(f"Battery:    {battery}%")
     print(f"Samples:    {original_count} collected, {filtered_count} after IQR")
     print(f"Mean RSSI:  {mean_rssi:.1f} dBm")
     print(f"Status:     {status}")
     print("-" * 30)
 
-    rssi_buffer.clear()
+    rssi_buffers[tag_id].clear()
 
 
 def make_callback(monitored_tag_ids: set[int]):
     """Factory that returns a BLE callback bound to monitored_tag_ids."""
-    global rssi_buffer, last_packet_time, current_tag_id, current_battery
 
     def callback(device, advertisement_data):
-        global rssi_buffer, last_packet_time, current_tag_id, current_battery
-
         if HALO_COMPANY_ID in advertisement_data.manufacturer_data:
             raw_data = advertisement_data.manufacturer_data[HALO_COMPANY_ID]
 
@@ -117,18 +114,15 @@ def make_callback(monitored_tag_ids: set[int]):
 
                 if tag_id in monitored_tag_ids:
                     rssi = advertisement_data.rssi
-                    rssi_buffer.append(rssi)
-                    last_packet_time = time.time()
-                    current_tag_id = tag_id
-                    current_battery = battery
-                    print(f"Packet: RSSI={rssi} dBm (buffer: {len(rssi_buffer)})")
+                    rssi_buffers[tag_id].append(rssi)
+                    last_packet_times[tag_id] = time.time()
+                    batteries[tag_id] = battery
+                    print(f"Packet: RSSI={rssi} dBm (buffer: {len(rssi_buffers[tag_id])} for tag {hex(tag_id)})")
 
     return callback
 
 
 async def main():
-    global last_packet_time
-
     parser = argparse.ArgumentParser(
         description="Halo Anchor — scan for Halo tags and report proximity."
     )
@@ -170,11 +164,12 @@ async def main():
         while True:
             await asyncio.sleep(0.5)
 
-            if last_packet_time and rssi_buffer:
-                elapsed = time.time() - last_packet_time
-                if elapsed >= BURST_TIMEOUT_SEC:
-                    process_burst(monitored_tag_ids)
-                    last_packet_time = None
+            now = time.time()
+            for tag_id in list(last_packet_times):
+                elapsed = now - last_packet_times[tag_id]
+                if elapsed >= BURST_TIMEOUT_SEC and rssi_buffers.get(tag_id):
+                    process_burst(tag_id)
+                    del last_packet_times[tag_id]
 
 
 if __name__ == "__main__":
