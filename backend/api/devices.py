@@ -3,7 +3,7 @@
 from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel as PydanticBaseModel
+from pydantic import BaseModel as PydanticBaseModel, Field
 from sqlmodel import Session
 
 from backend.db.engine import get_db
@@ -39,7 +39,7 @@ class TagCreate(PydanticBaseModel):
     model_config = {"extra": "forbid"}
 
     account_id: str
-    hardware_id: Optional[int] = None
+    hardware_id: Optional[int] = Field(default=None, ge=1, le=65535)
     label: Optional[str] = None
     status: str = "active"
 
@@ -47,7 +47,7 @@ class TagCreate(PydanticBaseModel):
 class TagUpdate(PydanticBaseModel):
     model_config = {"extra": "forbid"}
 
-    hardware_id: Optional[int] = None
+    hardware_id: Optional[int] = Field(default=None, ge=1, le=65535)
     label: Optional[str] = None
     status: Optional[str] = None
 
