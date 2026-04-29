@@ -50,34 +50,34 @@ _TAG_PATCHABLE_FIELDS = frozenset({"label", "status", "hardware_id"})
 
 
 def _validate_hardware_id(session: Session, hardware_id: int | None) -> None:
-    """Validate that hardware_id is a valid uint16 and unique."""
+    """Validate that hardware_id is a valid uint16.
+
+    Uniqueness is enforced by the DB unique constraint; callers must rely on
+    _flush_tag_or_raise to translate IntegrityError into AlreadyExistsError.
+    """
     if hardware_id is None:
         return
     if not isinstance(hardware_id, int) or hardware_id < 1 or hardware_id > 65535:
         raise ValidationError(
             f"hardware_id must be an integer between 1 and 65535, got {hardware_id!r}"
         )
-    existing = session.exec(
-        select(Tag).where(Tag.hardware_id == hardware_id)
-    ).first()
-    if existing:
-        raise AlreadyExistsError(
-            f"hardware_id {hardware_id} is already in use"
-        )
 
 
 def _generate_hardware_id(session: Session) -> int:
-    """Generate a random unique uint16 hardware_id."""
-    for _ in range(100):
-        candidate = random.randint(1, 65535)
-        existing = session.exec(
-            select(Tag).where(Tag.hardware_id == candidate)
-        ).first()
-        if not existing:
-            return candidate
-    raise AlreadyExistsError(
-        "Unable to allocate a free hardware_id after 100 attempts"
-    )
+    """Generate a random unique uint16 hardware_id.
+
+    Reads all existing IDs in a single query and picks from the complement.
+    Callers must still use _flush_tag_or_raise to guard the tiny race window.
+    """
+    existing_ids = {
+        row[0]
+        for row in session.exec(select(Tag.hardware_id)).all()
+        if row[0] is not None
+    }
+    available = set(range(1, 65536)) - existing_ids
+    if not available:
+        raise AlreadyExistsError("No free hardware_id values remain")
+    return random.choice(list(available))
 
 
 def _flush_tag_or_raise(session: Session, hardware_id: int | None) -> None:
