@@ -1,23 +1,28 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import Layout from './components/Layout';
 import Home from './pages/Home';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import ClientPortal from './pages/ClientPortal';
-import TagManagement from './pages/TagManagement';
-import Admin from './pages/Admin';
-import Navbar from './components/Navbar';
+import Settings from './pages/Settings';
+import NewTag from './pages/NewTag';
+import NewAnchor from './pages/NewAnchor';
+import NotFound from './pages/NotFound';
 
 export default function App() {
   return (
     <BrowserRouter>
-      <Navbar />
       <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/client" element={<ClientPortal />} />
-        <Route path="/tags" element={<TagManagement />} />
-        <Route path="/admin" element={<Admin />} />
+        <Route element={<Layout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/accounts/:accountId/portal" element={<ClientPortal />} />
+          <Route path="/accounts/:accountId/settings" element={<Settings />} />
+          <Route path="/accounts/:accountId/tags/new" element={<NewTag />} />
+          <Route path="/accounts/:accountId/anchors/new" element={<NewAnchor />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
       </Routes>
     </BrowserRouter>
   );

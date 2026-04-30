@@ -11,6 +11,16 @@ build/
 # Vite
 .vite/
 
+# TypeScript build artifacts (`tsc -b` writes these next to the configs)
+*.tsbuildinfo
+
+# Compiled vite/playwright configs — vite/playwright run the .ts sources
+# directly, but `tsc -b` will emit .js/.d.ts siblings if invoked.
+playwright.config.js
+playwright.config.d.ts
+vite.config.js
+vite.config.d.ts
+
 # Environment variables
 .env
 .env.*

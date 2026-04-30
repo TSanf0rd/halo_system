@@ -1,0 +1,16 @@
+{
+  "assignee": null,
+  "claim_note": "",
+  "claimed_at": null,
+  "created_at": "2026-04-28T23:42:01.058289Z",
+  "depends_on": [
+    "fn-4-frontend-mockup-long-term-stack.1"
+  ],
+  "epic": "fn-4-frontend-mockup-long-term-stack",
+  "id": "fn-4-frontend-mockup-long-term-stack.2",
+  "priority": null,
+  "spec_path": ".flow/tasks/fn-4-frontend-mockup-long-term-stack.2.md",
+  "status": "todo",
+  "title": "Account-scoped routes + dual-variant navbar + layout",
+  "updated_at": "2026-04-29T00:18:11.259460Z"
+}

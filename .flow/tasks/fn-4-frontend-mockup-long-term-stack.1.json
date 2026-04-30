@@ -1,0 +1,14 @@
+{
+  "assignee": null,
+  "claim_note": "",
+  "claimed_at": null,
+  "created_at": "2026-04-28T23:42:00.885893Z",
+  "depends_on": [],
+  "epic": "fn-4-frontend-mockup-long-term-stack",
+  "id": "fn-4-frontend-mockup-long-term-stack.1",
+  "priority": null,
+  "spec_path": ".flow/tasks/fn-4-frontend-mockup-long-term-stack.1.md",
+  "status": "todo",
+  "title": "Add Tailwind v4 + shadcn/ui scaffold",
+  "updated_at": "2026-04-29T00:17:37.283160Z"
+}

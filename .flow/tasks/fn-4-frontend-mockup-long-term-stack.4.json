@@ -1,0 +1,16 @@
+{
+  "assignee": null,
+  "claim_note": "",
+  "claimed_at": null,
+  "created_at": "2026-04-28T23:42:01.459135Z",
+  "depends_on": [
+    "fn-4-frontend-mockup-long-term-stack.2"
+  ],
+  "epic": "fn-4-frontend-mockup-long-term-stack",
+  "id": "fn-4-frontend-mockup-long-term-stack.4",
+  "priority": null,
+  "spec_path": ".flow/tasks/fn-4-frontend-mockup-long-term-stack.4.md",
+  "status": "todo",
+  "title": "Portal + Settings pages with mock fixture data",
+  "updated_at": "2026-04-29T00:22:57.661962Z"
+}
