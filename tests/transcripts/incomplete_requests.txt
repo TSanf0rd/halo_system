@@ -1,0 +1,14 @@
+[Halo]: Hi Alice, how are you today?
+[Alice]: Oh, hi Halo. I need to go to the store.
+[Halo]: The store — when are you thinking of going?
+[Alice]: I'm not sure, maybe tomorrow?
+[Halo]: Tomorrow works. Do you know what time?
+[Alice]: I don't know yet.
+[Halo]: That's okay. Which store are you going to?
+[Alice]: The Walmart on 5th Street.
+[Halo]: And is someone going with you, or are you going on your own?
+[Alice]: I think I'll go by myself.
+[Halo]: Alright. And about how long do you think you'll be?
+[Alice]: I'm not sure, maybe an hour?
+[Halo]: Okay, so I have a trip to Walmart on 5th Street tomorrow, going by yourself, about an hour. We still need to figure out the time — when you know, just tell me and I'll update it. Sound good?
+[Alice]: Yes, that works.
