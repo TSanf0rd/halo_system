@@ -1,0 +1,17 @@
+[Halo]: Hi Alice, how are you today?
+[Alice]: I need to go out tonight.
+[Halo]: Tonight? Where are you heading?
+[Alice]: I just need to go for a walk.
+[Halo]: A walk sounds nice. Where were you thinking?
+[Alice]: Just around.
+[Halo]: And what time are you thinking?
+[Alice]: Around midnight.
+[Halo]: Midnight — that's quite late. Is someone going with you?
+[Alice]: No, I'll go alone.
+[Halo]: And how long would you be out?
+[Alice]: I don't know, a few hours maybe.
+[Halo]: Okay, let me make sure I have this right: a walk by yourself around midnight for a few hours. Would you like me to put that on the calendar?
+[Alice]: Yes.
+[Halo]: Alright, I've noted that down. Is there anything else?
+[Alice]: No.
+[Halo]: Have a good evening, Alice.

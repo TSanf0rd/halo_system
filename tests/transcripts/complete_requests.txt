@@ -1,0 +1,17 @@
+[Halo]: Hi Alice, how are you doing today?
+[Alice]: I'm good, Halo. I have a doctor appointment I need to put on the calendar.
+[Halo]: Sure! What kind of appointment is it?
+[Alice]: It's with Dr. Chen, my cardiologist.
+[Halo]: Dr. Chen — got it. What day and time?
+[Alice]: Thursday at 2 o'clock.
+[Halo]: And where is Dr. Chen's office?
+[Alice]: It's on Elm Street, the medical plaza.
+[Halo]: Is someone going with you?
+[Alice]: My son Bob is driving me.
+[Halo]: And about how long will you be?
+[Alice]: Usually about an hour, so I should be back by 3.
+[Halo]: Perfect. So I have: Dr. Chen appointment Thursday at 2pm at the medical plaza on Elm Street, Bob is driving you, and you'll be about an hour. Sound right?
+[Alice]: Yes, that's right.
+[Halo]: Great, I'll put that on your calendar. Anything else?
+[Alice]: No, that's all for now.
+[Halo]: Have a wonderful day, Alice.
