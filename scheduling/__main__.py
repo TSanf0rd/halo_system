@@ -6,6 +6,8 @@ argument parsing (no extra dependencies).
 
 Subcommands:
     run       -- Default. Process a transcript and sync to calendar.
+    demo      -- Interactive CLI demo: type/paste conversations and
+                 extract scheduling events in real time.
     memory    -- Display current memories from the memory store.
 
 Exit codes:
@@ -64,6 +66,43 @@ def build_parser() -> argparse.ArgumentParser:
         help="Override the calendar owner name (defaults to OWNER_NAME from config).",
     )
 
+    # --- "demo" subcommand --------------------------------------------
+    demo_parser = subparsers.add_parser(
+        "demo",
+        help="Interactive CLI demo: type conversations and extract events.",
+    )
+    demo_parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        default=True,
+        help="Skip calendar sync (default: True for demo mode).",
+    )
+    demo_parser.add_argument(
+        "--sync",
+        action="store_true",
+        default=False,
+        help="Actually sync extracted events to Google Calendar.",
+    )
+    demo_parser.add_argument(
+        "-v",
+        "--verbose",
+        action="store_true",
+        default=False,
+        help="Enable debug-level logging.",
+    )
+    demo_parser.add_argument(
+        "--owner",
+        type=str,
+        default=None,
+        help="Override the calendar owner name (defaults to OWNER_NAME from config).",
+    )
+    demo_parser.add_argument(
+        "--agent",
+        type=str,
+        default="Halo",
+        help="Name of the AI agent speaker (default: Halo).",
+    )
+
     # --- "memory" subcommand ------------------------------------------
     subparsers.add_parser(
         "memory",
@@ -78,7 +117,7 @@ def _resolve_command(
     argv: list[str],
 ) -> argparse.Namespace:
     """Parse *argv* with implicit ``run`` subcommand for backward compat."""
-    known_subcommands = {"run", "memory"}
+    known_subcommands = {"run", "demo", "memory"}
     if not argv:
         argv = ["run"]
     elif argv[0] in {"-h", "--help"}:
@@ -161,6 +200,189 @@ def _handle_run(args: argparse.Namespace) -> int:
     return 0
 
 
+def _handle_demo(args: argparse.Namespace) -> int:
+    """Execute the ``demo`` subcommand — interactive CLI conversation demo."""
+    import re
+
+    from transcription.viva.session_buffer import (
+        SessionBuffer,
+        run_pipeline_from_text,
+    )
+
+    # --- Resolve owner name -------------------------------------------
+    owner = args.owner
+    if owner is None:
+        try:
+            settings = load_settings()
+            owner = settings.owner_name
+        except ConfigError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 1
+
+    agent_name = args.agent
+    dry_run = not args.sync  # --sync overrides default dry-run
+
+    # Regex matching the parser contract: [Speaker]: text
+    turn_re = re.compile(r"^\[(.+?)\]:\s*(.*)$")
+
+    # --- Banner -------------------------------------------------------
+    print("\n" + "=" * 60)
+    print("  HALO — Interactive Scheduling Demo")
+    print("=" * 60)
+    print(f"  Owner : {owner}")
+    print(f"  Agent : {agent_name}")
+    print(f"  Mode  : {'dry-run' if dry_run else 'LIVE (calendar sync enabled)'}")
+    print("-" * 60)
+    print()
+    print("  Type conversation lines in [Speaker]: text format.")
+    print("  Example:")
+    print(f"    [{agent_name}]: Good morning! Do you have anything planned?")
+    print(f"    [{owner}]: I have a doctor appointment Thursday at 2pm.")
+    print()
+    print("  Commands:")
+    print("    /extract  — Run the pipeline on the current conversation")
+    print("    /clear    — Clear the buffer and start a new conversation")
+    print("    /show     — Show the current transcript buffer")
+    print("    /paste    — Enter multi-line paste mode (end with blank line)")
+    print("    /help     — Show this help message")
+    print("    /quit     — Exit the demo")
+    print()
+
+    session = SessionBuffer(owner_name=owner, agent_name=agent_name)
+    session_count = 0
+
+    while True:
+        try:
+            line = input("halo> ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print("\nGoodbye!")
+            return 0
+
+        if not line:
+            continue
+
+        # --- Commands -------------------------------------------------
+        if line.startswith("/"):
+            cmd = line.lower().split()[0]
+
+            if cmd == "/quit" or cmd == "/exit" or cmd == "/q":
+                print("Goodbye!")
+                return 0
+
+            elif cmd == "/help" or cmd == "/h":
+                print("  Commands:")
+                print("    /extract  — Run the pipeline on the current conversation")
+                print("    /clear    — Clear the buffer and start a new conversation")
+                print("    /show     — Show the current transcript buffer")
+                print("    /paste    — Enter multi-line paste mode (end with blank line)")
+                print("    /help     — Show this help message")
+                print("    /quit     — Exit the demo")
+                continue
+
+            elif cmd == "/extract" or cmd == "/run" or cmd == "/flush":
+                if session.is_empty:
+                    print("  Buffer is empty — add some conversation first.")
+                    continue
+
+                transcript = session.to_transcript()
+                print(f"\n  Extracting from {session.turn_count} turns...")
+                print("-" * 60)
+
+                try:
+                    result = run_pipeline_from_text(
+                        transcript_text=transcript,
+                        owner=owner,
+                        dry_run=dry_run,
+                        session_id=session.session_id,
+                    )
+                except Exception as exc:
+                    print(f"  Pipeline error: {exc}", file=sys.stderr)
+                    continue
+
+                # Print results
+                print(f"\n  Pipeline complete in {result.duration_seconds:.1f}s")
+                print(f"  Speakers: {', '.join(result.speakers_found)}")
+                print(f"  Utterances: {result.utterance_count}")
+                print(f"  Events extracted: {len(result.events_extracted)}")
+
+                if dry_run:
+                    print("  Mode: dry-run (calendar sync skipped)")
+                else:
+                    print(f"  Events synced: {len(result.events_synced)}")
+                    print(f"  Events failed: {len(result.events_failed)}")
+
+                if result.events_extracted:
+                    print("\n  Extracted events:")
+                    for i, event in enumerate(result.events_extracted, 1):
+                        print(f"    {i}. [{event.action}] {event.title}")
+                        print(f"       Start: {event.start_time}")
+                        if event.end_time:
+                            print(f"       End:   {event.end_time}")
+                        if event.location:
+                            print(f"       Where: {event.location}")
+                        if event.attendees:
+                            print(f"       Who:   {', '.join(event.attendees)}")
+                        print(f"       Confidence: {event.confidence}")
+
+                if result.warnings:
+                    print(f"\n  Warnings ({len(result.warnings)}):")
+                    for w in result.warnings:
+                        print(f"    - {w}")
+
+                print("-" * 60)
+                continue
+
+            elif cmd == "/clear" or cmd == "/reset":
+                session_count += 1
+                session = SessionBuffer(owner_name=owner, agent_name=agent_name)
+                print("  Buffer cleared — ready for a new conversation.")
+                continue
+
+            elif cmd == "/show" or cmd == "/buffer":
+                if session.is_empty:
+                    print("  Buffer is empty.")
+                else:
+                    print(f"\n  Transcript ({session.turn_count} turns):")
+                    print("-" * 40)
+                    print(session.to_transcript())
+                    print("-" * 40)
+                continue
+
+            elif cmd == "/paste":
+                print("  Paste mode: enter lines, finish with a blank line.")
+                lines_added = 0
+                while True:
+                    try:
+                        paste_line = input("  ... ")
+                    except (EOFError, KeyboardInterrupt):
+                        break
+                    if not paste_line.strip():
+                        break
+                    m = turn_re.match(paste_line.strip())
+                    if m:
+                        session.add_turn(m.group(1), m.group(2))
+                        lines_added += 1
+                    else:
+                        print(f"  ⚠ Skipped (bad format): {paste_line.strip()[:50]}")
+                print(f"  Added {lines_added} turns. Buffer now has {session.turn_count} turns.")
+                continue
+
+            else:
+                print(f"  Unknown command: {cmd}  (type /help for commands)")
+                continue
+
+        # --- Conversation line ----------------------------------------
+        m = turn_re.match(line)
+        if m:
+            speaker, text = m.group(1), m.group(2)
+            session.add_turn(speaker, text)
+            print(f"  ✓ [{speaker}] buffered ({session.turn_count} turns)")
+        else:
+            # Shorthand: bare text defaults to owner turn
+            session.add_user_turn(line)
+            print(f"  ✓ [{owner}] buffered ({session.turn_count} turns)")
+
+
 def _handle_memory(_args: argparse.Namespace) -> int:
     """Execute the ``memory`` subcommand."""
     from itertools import groupby
@@ -205,6 +427,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "memory":
         return _handle_memory(args)
+
+    if args.command == "demo":
+        return _handle_demo(args)
 
     return _handle_run(args)
 
