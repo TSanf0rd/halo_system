@@ -48,10 +48,10 @@ class GeminiClient:
 
     Args:
         api_key: Gemini API key.
-        model: Model identifier (default ``"gemini-2.5-pro"``).
+        model: Model identifier (default ``"gemini-3.8-flash"``).
     """
 
-    def __init__(self, api_key: str, model: str = "gemini-2.5-pro") -> None:
+    def __init__(self, api_key: str, model: str = "gemini-3.8-flash") -> None:
         self._client = genai.Client(api_key=api_key)
         self._model = model
 
