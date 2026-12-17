@@ -81,6 +81,23 @@ Useful scripts (all from `frontend/`):
 - `npm run build` — production build into `frontend/dist/`.
 - `npm run preview` — serve the production build locally.
 
+## Cloud LLM study
+
+The [benchmark guide](benchmarks/llm/README.md) covers the 4B–8B comparison,
+the GPT-OSS 20B reference, latency and usage metrics, and optional memory ablation. Run from the repository
+root with Python 3.11+ in a virtual environment.
+
+```bash
+python -m pip install -r benchmarks/llm/requirements.txt
+python -m benchmarks.llm --check
+python -m benchmarks.llm --comparison --repeat 10 --warmups 1
+python -m pytest tests/test_llm_benchmark.py -q
+```
+
+These commands simulate the study offline after installation. Only `--live`
+sends prompts to cloud providers. The benchmark leaves Halo's production
+scheduling configuration, calendar and memory store unchanged.
+
 ## Tests
 
 ### Backend

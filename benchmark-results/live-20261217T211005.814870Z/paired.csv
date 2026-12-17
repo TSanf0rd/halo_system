@@ -1,0 +1,6 @@
+task,target,memory,baseline,baseline_memory,pairs,median_delta_first_ms,median_delta_elapsed_ms,faster_pairs,tied_pairs,both_pass,target_only_pass,baseline_only_pass
+scheduling,command,off,gemma,off,60,-107.43,476.86,17,0,21,8,16
+scheduling,granite,off,gemma,off,60,-92.78,443.57,18,0,21,22,16
+scheduling,llama,off,gemma,off,60,161.24,-510.77,50,0,19,15,18
+scheduling,ministral,off,gemma,off,60,102.55,617.76,14,0,28,20,9
+scheduling,qwen,off,gemma,off,59,0.23,254.21,20,0,21,10,16

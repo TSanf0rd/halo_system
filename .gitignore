@@ -8,3 +8,7 @@ build/
 *.db
 .env
 .flow/.checkpoint-*.json
+
+# Keep only the seven-model study and its figures in version control.
+/benchmark-results/*
+!/benchmark-results/live-20261217T211005.814870Z/

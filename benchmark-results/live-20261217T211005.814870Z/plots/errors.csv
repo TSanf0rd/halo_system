@@ -1,0 +1,8 @@
+Model,Day,Schema,Clock,Count,Confidence,Time format,Event ID,Request,Total
+GPT-OSS 20B,5,0,0,0,1,0,0,0,6
+Ministral 3 8B,6,0,0,0,0,6,0,0,12
+Granite 4.2 8B,10,0,2,5,0,0,0,0,17
+Gemma 3 4B,7,13,3,0,0,0,0,0,23
+Llama 3.1 8B,14,4,5,1,1,0,1,0,26
+Qwen3 VL 8B,20,0,0,8,0,0,0,1,29
+Command R7B,16,0,5,0,10,0,0,0,31

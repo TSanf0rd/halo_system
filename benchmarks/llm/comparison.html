@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Halo · Cloud scheduling benchmark</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#132d40;--muted:#506678;--line:#d6e1e4;--sea:#087469;--blue:#31509d;--light:#f0f5f6}
+body{margin:0;background:#f4f7f8;color:var(--ink);font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1220px;margin:0 auto;padding:36px 32px}
+header{border-top:5px solid var(--ink);padding-top:24px}
+h1,h2,p{margin:0}h1{font-size:clamp(28px,4vw,44px);line-height:1.18;letter-spacing:-1.5px;margin:10px 0}
+h2{font-size:21px;letter-spacing:-.5px}p{color:var(--muted);margin-top:5px}
+.kicker{color:var(--sea);font-size:12px;font-weight:750;letter-spacing:2px;text-transform:uppercase}
+.controls{display:flex;flex-wrap:wrap;align-items:end;gap:16px;margin:24px 0 16px}
+label{display:grid;gap:5px;font-size:13px;color:var(--muted);font-weight:600}
+select{background:white;border:1px solid #a4b6c0;border-radius:6px;padding:8px 26px 8px 10px;color:var(--ink);font:inherit}
+select:focus-visible{outline:3px solid #67b8b9}
+section{background:white;border:1px solid var(--line);border-radius:10px;padding:22px;margin:16px 0;break-inside:avoid}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);padding:0;overflow:hidden}
+.stats div{background:white;padding:18px 22px}.stats span{color:var(--muted);font-size:13px;display:block}
+strong{font-size:24px;display:block;letter-spacing:-.6px;line-height:1.4}
+.scroll{overflow-x:auto;margin-top:15px}
+table{width:100%;border-collapse:collapse;font-size:14px;white-space:nowrap}
+th,td{padding:10px 9px;text-align:right;border-bottom:1px solid var(--line)}
+thead th{font-weight:550;background:var(--light);color:#415469;font-size:13px}
+th:first-child{text-align:left;position:sticky;left:0;background:white;z-index:1}
+thead th:first-child{background:var(--light)}
+tr.ref th:first-child{color:var(--blue);box-shadow:inset 3px 0 var(--blue)}
+tr:last-child td,tr:last-child th{border-bottom:0}
+.meter{min-width:140px;width:24%}.track{display:flex;height:12px;background:#eff3f6;border-radius:3px;overflow:hidden}
+.fill{background:var(--sea)}.ref .fill{background:var(--blue)}.late{background:#c1d7da}
+small{display:block;color:var(--muted);font-size:13px;margin-top:12px}
+.heat td{text-align:center;border:4px solid white;font-weight:600}.heat thead th:not(:first-child){text-align:center}
+.heat tr:last-child td{border-bottom:4px solid white}
+footer{font-size:13px;max-width:90ch;padding:8px 4px;color:var(--muted)}
+@media(max-width:750px){main{padding:16px 10px}section{padding:14px}.controls{gap:12px}.stats{grid-template-columns:1fr}.stats div{padding:10px 14px}strong{font-size:20px}th,td{padding:8px 6px}table{font-size:13px}}
+@media print{body{background:white;print-color-adjust:exact}main{padding:0}section{border:none;padding:4px;margin:12px 0}.scroll{overflow:visible}table,thead th,small{font-size:10px}th,td{padding:5px 3px}.meter{min-width:60px}h1{font-size:26px}h2{font-size:17px}.stats div{padding:6px}strong{font-size:17px}p,footer{font-size:11px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="kicker">Halo &nbsp; / &nbsp; Scheduling performance</div>
+<h1>How fast is a usable reply?</h1>
+<p id="overview"></p>
+</header>
+<noscript>Enable JavaScript to filter this local report, or open report.md for a static table.</noscript>
+<div class="controls">
+<label>Scheduling case<select id="case"><option value="">All cases</option></select></label>
+<label>Latency metric<select id="metric">
+<option value="p50_elapsed_ms">Median full reply</option><option value="p50_first_ms">Median first text</option>
+<option value="p95_elapsed_ms">95th percentile full reply</option><option value="p95_first_ms">95th percentile first text</option>
+<option value="mean_elapsed_ms">Mean full reply</option>
+<option value="p50_passed_elapsed_ms">Median passing reply</option></select></label>
+<label>Full reply deadline<select id="deadline"><option value="1">1 second</option><option value="2" selected>2 seconds</option><option value="3">3 seconds</option></select></label>
+<label id="context">Memory<select id="memory"></select></label>
+</div>
+<section class="stats" aria-live="polite" id="stats"></section>
+<section>
+<h2>Speed and scheduling checks</h2>
+<p>Shorter latency bars are faster. On the right, dark bars show passes within the deadline. The pale segment adds late passes.</p>
+<div class="scroll"><table id="leader"></table></div>
+<small>Blue marks the GPT-OSS reference. Pass rates include all attempts. Full reply timings include all completed streams. The passing reply view includes only replies that passed the selected field checks.</small>
+</section>
+<section>
+<h2>Response times in milliseconds</h2>
+<p>The median describes a typical reply. The 95th percentile shows how long slower replies took.</p>
+<div class="scroll"><table id="times"></table></div>
+<small>First text is the first nonempty visible content. Total time includes connection setup and the full stream. For fewer than 20 completed requests the reported p95 equals the maximum.</small>
+</section>
+<section>
+<h2>Which tasks were reliable?</h2>
+<p>Passes out of attempts across all cases, regardless of deadline. Darker cells indicate higher pass rates.</p>
+<div class="scroll"><table id="matrix" class="heat"></table></div>
+<small>Each attempt checks the events array, count, action, title presence, ID and local start time where applicable. The incomplete case checks the date and low confidence. This does not validate every event detail.</small>
+</section>
+<section>
+<h2>Throughput and reported cost</h2>
+<p>Token and character rates divide each completion by full request time. Completion tokens may include reasoning. Visible characters exclude hidden reasoning.</p>
+<div class="scroll"><table id="usage"></table></div>
+<small>Rates and token counts are medians. Cost is the sum of reported amounts for the selected measured attempts. Coverage shows how many included a cost. Missing values are left unreported. Tokenizers and provider buffering differ.</small>
+</section>
+<section>
+<h2>Delivery by provider</h2>
+<p>All cases for the selected memory setting. Chunk and cache counts use completed replies. Pass rates use all attempts. Cache counts show how often a provider reported reusing prompt tokens.</p>
+<div class="scroll"><table id="routing"></table></div>
+<small>Single chunk means all visible text arrived in one piece. Positive cache counts are shown out of replies with cache data. Routing and cache behavior are observational and can vary by case.</small>
+</section>
+<footer>
+<strong style="font-size:14px">Reading this study</strong>
+<p>Warm-ups are excluded. Repeated prompts measure variability on these cases. Model routing, caching, output length and provider load all affect latency. The 20B reference sits outside the 4B–8B group. The trial CSV records the provider and served model for each response when available.</p>
+<p id="notes"></p>
+</footer>
+</main>
+<script type="application/json" id="data">__BENCHMARK_DATA__</script>
+<script>
+const $ = id => document.getElementById(id)
+const {summary, cases, routes, date, notes} = JSON.parse($('data').textContent)
+const names = {gemma:'Gemma 3 4B',llama:'Llama 3.1 8B',granite:'Granite 4.2 8B',command:'Command R7B',ministral:'Ministral 3 8B',qwen:'Qwen3 VL 8B',gptoss:'GPT-OSS 20B'}
+const labels = {complete:'Appointment',incomplete:'Incomplete',midnight:'Midnight',negative:'No event',update:'Reschedule',delete:'Cancellation'}
+const groups = [...new Set(summary.map(r=>r.memory))]
+const tasks = [...new Set(cases.map(r=>r.case))]
+for(const key of tasks) $('case').add(new Option(labels[key] || key,key))
+for(const state of groups) $('memory').add(new Option(state,state))
+$('context').style.display = groups.length>1 ? 'grid':'none'
+$('overview').textContent = [date, new Set(summary.map(r=>r.target)).size+' model configurations',tasks.length+' cases',summary.reduce((n,r)=>n+r.attempts,0)+' measured attempts','Memory '+groups.join(' and ')].join('   ·   ')
+$('notes').textContent=notes
+function elem(tag,content,cls){
+  const el=document.createElement(tag)
+  if(content instanceof Node) el.append(content)
+  else el.textContent=content ?? '—'
+  if(cls) el.className=cls
+  return el
+}
+const nameOf = r => names[r.target] || r.model
+const ms = n => n==null?'—':Math.round(n).toLocaleString('en-US')
+const pct = n => n==null?'—':Number(n.toFixed(1))+'%'
+function track(value,late=0){
+  const bar=elem('div','','track')
+  for(const [cls,v] of [['fill',value],['late',late]]){
+    const piece=elem('div','',cls)
+    piece.style.width=Math.max(0,Math.min(100,v))+'%'
+    bar.append(piece)
+  }
+  bar.setAttribute('aria-hidden','true')
+  return bar
+}
+function table(id,cols,rows,values){
+  const t=$(id)
+  t.replaceChildren()
+  const head=t.createTHead().insertRow()
+  for(const c of ['Model',...cols]) head.append(elem('th',c))
+  const body=t.createTBody()
+  for(const r of rows){
+    const tr=body.insertRow()
+    if(r.target==='gptoss') tr.className='ref'
+    const title=elem('th',nameOf(r))
+    title.scope='row'
+    tr.append(title)
+    for(const val of values(r)){
+      const td=tr.insertCell()
+      if(val instanceof Node){
+        td.append(val)
+        td.className='meter'
+      }else if(typeof val==='object' && val!==null){
+        td.textContent=val.text
+        td.style.backgroundColor='hsl(171 45% '+(96-29*val.ratio)+'%)'
+      }else td.textContent=val ?? '—'
+    }
+  }
+}
+function draw(){
+  const selected=$('case').value
+  const field=$('metric').value
+  const metric=$('metric').selectedOptions[0].textContent
+  const seconds=$('deadline').value
+  const deadline='passed_within_'+seconds+'s'
+  const forMemory=r=>r.memory===$('memory').value
+  const rows=(selected?cases.filter(r=>r.case===selected):summary).filter(forMemory)
+  rows.sort((a,b)=>(a[field]??Infinity)-(b[field]??Infinity))
+  const max=Math.max(1,...rows.map(r=>r[field]??0))
+  $('stats').replaceChildren()
+  function stat(title,key,display){
+    const best=key===field?rows[0]?.[key]:Math.max(...rows.map(r=>r[key]))
+    const tied=rows.filter(r=>r[key]===best)
+    const node=elem('div','')
+    node.append(elem('span',title),elem('strong',best==null?'—':display(best)),elem('span',best==null?'No completed replies':tied.map(nameOf).join(' · ')))
+    $('stats').append(node)
+  }
+  stat('Fastest '+metric.toLowerCase(),field,n=>ms(n)+' ms')
+  stat('Highest pass rate','field_pass_pct',pct)
+  stat('Highest pass rate within '+seconds+' s',deadline+'_pct',pct)
+  table('leader',[metric,'Time','Passes by '+seconds+' s','On time','All passes'],rows,r=>[
+    track(100*r[field]/max),r[field]==null?'—':ms(r[field])+' ms',
+    track(r[deadline+'_pct'],r.field_pass_pct-r[deadline+'_pct']),
+    r[deadline]+'/'+r.attempts,pct(r.field_pass_pct)])
+  table('times',['Completed','First p50','First p95','Total p50','Total p95','Mean','Std. dev.','Max'],rows,r=>[
+    r.completed+'/'+r.attempts,...[r.p50_first_ms,r.p95_first_ms,r.p50_elapsed_ms,r.p95_elapsed_ms,r.mean_elapsed_ms,r.sd_elapsed_ms,r.max_elapsed_ms].map(ms)])
+  table('matrix',tasks.map(c=>labels[c]||c),summary.filter(forMemory).sort((a,b)=>b.field_pass_pct-a.field_pass_pct),r=>tasks.map(c=>{
+    const cell=cases.find(x=>forMemory(x)&&x.target===r.target&&x.case===c)
+    return cell?{text:cell.passed+'/'+cell.attempts, ratio:cell.passed/cell.attempts}:null
+  }))
+  const routed=routes.filter(r=>forMemory(r) && r.completed)
+  table('routing',['Provider','Completed','First p50','Total p50','Single chunk','Cached','Pass rate'],routed,r=>[
+    r.upstream||'Unknown',r.completed,ms(r.p50_first_ms)+' ms',ms(r.p50_elapsed_ms)+' ms',
+    r.single_chunk_replies,r.cache_samples?r.cached_requests+'/'+r.cache_samples:'—',pct(r.field_pass_pct)])
+  table('usage',['Prompt','Completion','Reasoning','Tokens/s','Chars/s','Cost (USD)','Coverage'],rows,r=>[
+    ...[r.p50_prompt_tokens,r.p50_completion_tokens,r.p50_reasoning_tokens,r.p50_completion_tokens_per_s,r.p50_chars_per_s].map(ms),
+    r.total_cost_usd==null?'—':r.total_cost_usd.toFixed(6),r.cost_samples+'/'+r.attempts])
+}
+for (const select of document.querySelectorAll('select')) select.addEventListener('change',draw)
+draw()
+</script>
+</body>
+</html>

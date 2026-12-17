@@ -1,0 +1,8 @@
+Model,Appointment,Incomplete,Midnight,No event,Reschedule,Cancel
+GPT-OSS 20B,8,9,7,10,10,10
+Ministral 3 8B,8,10,0,10,10,10
+Granite 4.2 8B,10,5,0,10,10,8
+Gemma 3 4B,0,8,9,6,7,7
+Llama 3.1 8B,6,5,0,10,4,9
+Qwen3 VL 8B,0,2,0,10,9,10
+Command R7B,0,0,9,10,0,10

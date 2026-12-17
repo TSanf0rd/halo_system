@@ -58,3 +58,8 @@ AGENTS.md
 *.log
 logs/
 tmp/
+
+# Local credentials and benchmark results
+.env
+**/.env
+benchmark-results/

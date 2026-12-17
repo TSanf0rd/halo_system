@@ -1,0 +1,76 @@
+{
+  "live": true,
+  "check": false,
+  "models": null,
+  "small": false,
+  "comparison": true,
+  "smoke": false,
+  "suite": "scheduling",
+  "ablate_memory": false,
+  "repeat": 10,
+  "warmups": 1,
+  "seed": 42,
+  "delay": 1,
+  "model_delay": 5.0,
+  "timeout": 60,
+  "max_tokens": 1024,
+  "out": "benchmark-results/live-20261217T211005.814870Z",
+  "resume": "benchmark-results/live-20261217T210342.910998Z",
+  "mode": "live",
+  "protocol": "scheduling-json-v2",
+  "metrics_version": 2,
+  "reasoning_effort": {
+    "granite": "none",
+    "gptoss": "low"
+  },
+  "planned": 427,
+  "targets": {
+    "gemma": {
+      "provider": "openrouter",
+      "model": "google/gemma-3-4b-it",
+      "size": "4B"
+    },
+    "llama": {
+      "provider": "openrouter",
+      "model": "meta-llama/llama-3.1-8b-instruct",
+      "size": "8B"
+    },
+    "ministral": {
+      "provider": "openrouter",
+      "model": "mistralai/ministral-8b-2512",
+      "size": "8B"
+    },
+    "granite": {
+      "provider": "openrouter",
+      "model": "ibm-granite/granite-4.2-8b",
+      "size": "8B"
+    },
+    "qwen": {
+      "provider": "openrouter",
+      "model": "qwen/qwen3-vl-8b-instruct",
+      "size": "8B"
+    },
+    "command": {
+      "provider": "openrouter",
+      "model": "cohere/command-r7b-12-2024",
+      "size": "7B"
+    },
+    "gptoss": {
+      "provider": "openrouter",
+      "model": "openai/gpt-oss-20b",
+      "size": "20B"
+    }
+  },
+  "missing_keys_for": [],
+  "cases": [
+    "complete",
+    "incomplete",
+    "midnight",
+    "negative",
+    "update",
+    "delete"
+  ],
+  "carried_forward": 125,
+  "attempted": 427,
+  "stopped": {}
+}
