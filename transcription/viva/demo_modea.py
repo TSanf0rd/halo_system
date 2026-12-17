@@ -101,7 +101,7 @@ def _check_dependencies() -> list[str]:
         if not missing:
             missing.append('pipecat-ai[google]')
     try:
-        from pipecat.services.cartesia import CartesiaTTSService  # noqa: F401
+        from pipecat.services.cartesia.tts import CartesiaTTSService  # noqa: F401
     except ImportError:
         if not missing:
             missing.append('pipecat-ai[cartesia]')
@@ -201,7 +201,7 @@ async def run_modea_demo(
     )
     from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
     from pipecat.services.assemblyai.stt import AssemblyAISTTService
-    from pipecat.services.cartesia import CartesiaTTSService
+    from pipecat.services.cartesia.tts import CartesiaTTSService
     from pipecat.services.google.llm import GoogleLLMService
     from pipecat.transports.local.audio import (
         LocalAudioTransport,
