@@ -7,4 +7,6 @@ dist/
 build/
 *.db
 .env
+credentials.json
+token.json
 .flow/.checkpoint-*.json
