@@ -195,10 +195,8 @@ async def run_modea_demo(
     from pipecat.pipeline.pipeline import Pipeline
     from pipecat.pipeline.runner import PipelineRunner
     from pipecat.pipeline.task import PipelineParams, PipelineTask
-    from pipecat.processors.aggregators.llm_context import (
-        LLMContext,
-        LLMContextAggregatorPair,
-    )
+    from pipecat.processors.aggregators.llm_context import LLMContext
+    from pipecat.processors.aggregators.llm_response_universal import LLMContextAggregatorPair
     from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
     from pipecat.services.assemblyai.stt import AssemblyAISTTService
     from pipecat.services.cartesia.tts import CartesiaTTSService
