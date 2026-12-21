@@ -289,8 +289,8 @@ async def run_modea_demo(
         params=LocalAudioTransportParams(
             audio_in_enabled=True,
             audio_out_enabled=True,
-            input_device_index=0,   # PulseAudio (WSL2)
-            output_device_index=0,  # PulseAudio (WSL2)
+            input_device_index=3,   # PulseAudio Default Source (WSL2)
+            output_device_index=2,  # PulseAudio Default Sink (WSL2)
             vad_enabled=True,
             vad_analyzer=SileroVADAnalyzer(),
         ),
