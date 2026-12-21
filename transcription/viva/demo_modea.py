@@ -196,7 +196,11 @@ async def run_modea_demo(
     from pipecat.pipeline.runner import PipelineRunner
     from pipecat.pipeline.task import PipelineParams, PipelineTask
     from pipecat.processors.aggregators.llm_context import LLMContext
-    from pipecat.processors.aggregators.llm_response_universal import LLMContextAggregatorPair
+    from pipecat.processors.aggregators.llm_response_universal import (
+        LLMContextAggregatorPair,
+        LLMUserAggregatorParams,
+    )
+    from pipecat.turns.user_mute import AlwaysUserMuteStrategy
     from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
     from pipecat.services.assemblyai.stt import AssemblyAISTTService
     from pipecat.services.cartesia.tts import CartesiaTTSService
@@ -326,7 +330,14 @@ async def run_modea_demo(
     context = LLMContext(
         messages=[{"role": "system", "content": system_prompt}],
     )
-    context_aggregator = LLMContextAggregatorPair(context)
+    context_aggregator = LLMContextAggregatorPair(
+        context,
+        user_params=LLMUserAggregatorParams(
+            # Mute mic input while Halo is speaking so it doesn't
+            # transcribe its own voice (echo suppression).
+            user_mute_strategies=[AlwaysUserMuteStrategy()],
+        ),
+    )
 
     # Hook user aggregator to capture user turns into SessionBuffer
     @context_aggregator.user().event_handler("on_user_turn_message_added")
