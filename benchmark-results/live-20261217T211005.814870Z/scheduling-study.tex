@@ -1,0 +1,387 @@
+% Self-contained source. Compile with pdflatex scheduling-study.tex.
+% Source run: live-20261217T211005.814870Z (scheduling-json-v2).
+% Data: trials.csv, plots/{overview,deadlines,case-matrix,errors,usage,matched}.csv
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.78in,top=0.69in,bottom=0.70in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[scaled=0.95]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{booktabs,tikz}
+\definecolor{ink}{HTML}{142F43}
+\definecolor{muted}{HTML}{455E70}
+\definecolor{grid}{HTML}{D5E2E6}
+\definecolor{teal}{HTML}{006D63}
+\definecolor{blue}{HTML}{344EAB}
+\definecolor{rust}{HTML}{A6400B}
+\definecolor{purple}{HTML}{8E4C91}
+\definecolor{rose}{HTML}{AD415B}
+\definecolor{ocean}{HTML}{11688C}
+\definecolor{gold}{HTML}{75601C}
+\pagestyle{empty}
+% The scatter plots use fixed vertical jitter to separate overlapping points.
+\pgfmathsetseed{42}
+\newcommand{\diamondmark}[2]{\node[fill=ink,draw=white,line width=.5pt,rotate=45,minimum size=5.8pt,inner sep=0pt] at (#1,#2) {};}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.21}
+\newcommand{\heading}[1]{{\fontsize{23}{26}\selectfont\bfseries #1\par}\vspace{7pt}}
+\newcommand{\subhead}[1]{{\large\bfseries #1\par}\vspace{5pt}}
+\newcommand{\note}[1]{{\color{muted}\fontsize{9.4}{11.8}\selectfont #1\par}}
+\newcommand{\best}[1]{\textcolor{teal}{\textbf{#1}}}
+\newcommand{\refmodel}{\textcolor{blue}{\textbf{GPT-OSS 20B}}}
+\newcommand{\footer}{\vfill
+  {\color{grid}\hrule height 0.7pt}\vspace{5pt}
+  {\footnotesize\color{muted}Cloud model comparison\hfill 17 December 2026\hfill \thepage\ / 4\par}}
+\pdfinfo{/Title (Cloud language models for calendar scheduling) /Subject (Scheduling pass rates, latency and cost)}
+\begin{document}
+\color{ink}\raggedright
+\heading{Cloud language models for calendar scheduling}
+\textbf{GPT-OSS 20B passed the most requests} (54 of 60).
+Ministral 3 8B led the six smaller models with 48 passes.
+Under a one-second deadline, Llama 3.1 8B led with 34 passes, compared with 16 for GPT-OSS. At three seconds, GPT-OSS led with 48 passes.\par
+\vspace{16pt}
+
+\subhead{Scheduling pass rate vs.\ response time}
+% Plot 1. Coordinates use the unrounded median in seconds and the pass rate in percent.
+\begin{tikzpicture}[x=166pt,y=3.03pt,font=\small,text=ink]
+  \foreach \p in {40,50,...,100}{
+    \draw[grid] (0,\p) -- (2.8,\p);
+    \node[left,text=muted] at (0,\p) {\p\%};
+  }
+  \foreach \s in {0,0.5,1,1.5,2,2.5}{
+    \draw[grid] (\s,40) -- (\s,100);
+    \node[below,text=muted] at (\s,40) {\s};
+  }
+  \node[below=14pt] at (1.4,40) {Median time to full response (seconds)};
+  \newcommand{\point}[5]{%
+    \filldraw[fill=#4,draw=white,line width=0.9pt] (#1,#2) circle (3.9pt);
+    \node[#3=5pt,fill=white,inner sep=1pt,text=#4,font=\small\bfseries] at (#1,#2) {#5};}
+  \point{1.967936}{90}{right}{blue}{GPT-OSS 20B}
+  \point{1.990378}{80}{right}{teal}{Ministral 3 8B}
+  \point{1.876308}{71.667}{right}{purple}{Granite 4.2 8B}
+  \point{1.042089}{61.667}{right}{rose}{Gemma 3 4B}
+  \point{0.493406}{56.667}{right}{rust}{Llama 3.1 8B}
+  \point{1.709202}{51.667}{left}{ocean}{Qwen3 VL 8B}
+  \point{2.196195}{48.333}{right}{gold}{Command R7B}
+\end{tikzpicture}\par
+\note{Higher points indicate more passes. GPT-OSS and Ministral had nearly identical median response times, but GPT-OSS passed six more requests. Llama had the shortest median and 95th-percentile response times.}
+\vspace{16pt}
+
+\subhead{Latency and passing replies by deadline}
+{\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{\textbf{All attempts}} & \multicolumn{3}{c}{\textbf{Latency}} & \multicolumn{3}{c}{\textbf{Passes by}}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-6}\cmidrule(l){7-9}
+\textbf{Model} & Passes & Rate & First (ms) & Median (s) & P95 (s) & 1 s & 2 s & 3 s\\
+\midrule
+\refmodel      & \best{54} & \best{90.0\%} & 1,049 & 1.97 & 3.44 & 16 & 30 & \best{48}\\
+Ministral 3 8B & 48 & 80.0\% & 415 & 1.99 & 3.03 & 9 & 26 & 45\\
+Granite 4.2 8B & 43 & 71.7\% & 209 & 1.88 & 3.77 & 9 & 21 & 35\\
+Gemma 3 4B     & 37 & 61.7\% & 325 & 1.04 & 4.97 & 17 & 28 & 32\\
+Llama 3.1 8B   & 34 & 56.7\% & 482 & \best{0.49} & \best{0.84} & \best{34} & \best{34} & 34\\
+Qwen3 VL 8B    & 31 & 51.7\% & 306 & 1.71 & 2.49 & 9 & 23 & 31\\
+Command R7B    & 29 & 48.3\% & 209 & 2.20 & 3.06 & 9 & 17 & 28\\
+\bottomrule
+\end{tabular*}\par}
+\vspace{5pt}
+\note{First measures median time to visible text. Median and P95 measure time to the full reply, including network delays. P95 is the time by which at least 95\% of completed replies arrived. Deadline counts include only replies that passed all checks and finished within the time limit.}
+\vspace{16pt}
+
+\subhead{Study design}
+Each model received the same six scheduling prompts ten times through OpenRouter, with memory off and a 1,024-token limit. We used a fixed Chicago reference time and shuffled the order of models and cases. We excluded seven warm-ups. One Qwen request hit a rate limit, so pass rates cover 420 attempts and latency covers 419 completed replies.\par
+\footer
+\newpage
+
+\heading{Response times and deadlines}
+\subhead{Distribution of full response times}
+\note{Each dot represents a completed request. The bars span the middle 50\% of times. Open circles mark medians and diamonds mark the 95th percentile.}
+\vspace{7pt}
+% Plot 2. Row, model, colour, P25, median, P75, P95, individual times in seconds.
+\begin{tikzpicture}[x=46.5pt,y=-26pt,font=\small,text=ink]
+  \foreach \s in {0,1,...,8}{
+    \draw[grid] (\s,-0.5) -- (\s,6.5);
+    \node[below,text=muted] at (\s,6.5) {\s};
+  }
+  \node[below=14pt] at (4.4,6.5) {Full response time (seconds)};
+  \newcommand{\latencyrow}[8]{%
+    \node[left=3pt] at (0,#1) {#2};
+    \foreach \t in {#8}{
+      \fill[#3,opacity=.50] (\t,{#1+0.31*rand}) circle (1.45pt);
+    }
+    \draw[#3,line width=3pt] (#4,#1) -- (#6,#1);
+    \filldraw[draw=ink,fill=white,line width=1pt] (#5,#1) circle (3pt);
+    \diamondmark{#7}{#1}}
+\latencyrow{0}{Llama 3.1 8B}{rust}{0.429026}{0.493406}{0.601331}{0.843916}{0.249843,0.275608,0.278914,0.280915,0.281452,0.314836,0.325612,0.346063,0.354717,0.368528,%
+    0.374896,0.394262,0.402136,0.404022,0.429026,0.430649,0.436989,0.446927,0.448653,0.450693,%
+    0.453898,0.460819,0.468819,0.474267,0.476048,0.478715,0.482282,0.485792,0.488436,0.491883,%
+    0.494930,0.502156,0.520520,0.524377,0.531632,0.538816,0.546902,0.548143,0.550839,0.553857,%
+    0.564883,0.571065,0.574181,0.590404,0.601331,0.622143,0.625922,0.626056,0.678513,0.693745,%
+    0.704132,0.709717,0.719825,0.727075,0.775331,0.792988,0.843916,0.872421,0.907025,4.793225}
+\latencyrow{1}{Gemma 3 4B}{rose}{0.817644}{1.042089}{2.106477}{4.974667}{0.252297,0.259814,0.260274,0.269106,0.278357,0.301568,0.302759,0.306992,0.377356,0.477604,%
+    0.499360,0.509368,0.547240,0.665147,0.817644,0.840948,0.851644,0.871291,0.885178,0.905919,%
+    0.928724,0.933052,0.962646,0.973159,0.978006,0.979795,0.995010,1.010141,1.020533,1.037920,%
+    1.046257,1.064169,1.090502,1.163685,1.216734,1.225318,1.226737,1.597334,1.780204,1.844878,%
+    1.850952,1.915318,1.924648,1.988858,2.106477,2.125447,2.343482,2.360626,2.438566,2.441647,%
+    2.481988,2.535637,2.632157,3.106889,3.163959,4.007057,4.974667,5.583765,6.702730,8.426767}
+\latencyrow{2}{Qwen3 VL 8B}{ocean}{0.858286}{1.709202}{1.970523}{2.486812}{0.533856,0.555645,0.565858,0.567339,0.591736,0.618256,0.622162,0.642368,0.659940,0.683823,%
+    0.695151,0.725924,0.735842,0.811886,0.858286,0.893641,1.232218,1.246572,1.346059,1.379504,%
+    1.480735,1.499698,1.504970,1.525624,1.561666,1.568097,1.612641,1.652596,1.660333,1.709202,%
+    1.725956,1.772257,1.780181,1.801787,1.818882,1.825963,1.848488,1.877867,1.903691,1.909211,%
+    1.909861,1.913304,1.943721,1.950554,1.970523,1.975446,1.985701,2.035211,2.038503,2.057602,%
+    2.120442,2.215450,2.237067,2.243523,2.384914,2.411263,2.486812,2.518820,2.541857}
+\latencyrow{3}{Granite 4.2 8B}{purple}{1.113941}{1.876308}{2.422033}{3.770097}{0.396262,0.397456,0.401689,0.471313,0.471968,0.538377,0.574915,0.587157,0.779193,0.783634,%
+    0.788557,0.925756,0.980753,1.055615,1.113941,1.470611,1.502743,1.562798,1.582717,1.591213,%
+    1.646638,1.651139,1.653200,1.678226,1.725013,1.790622,1.805026,1.833805,1.836454,1.840990,%
+    1.911626,1.926614,1.929664,1.938652,2.007484,2.080835,2.118059,2.149769,2.180194,2.203460,%
+    2.219908,2.228770,2.278252,2.421373,2.422033,2.508296,2.690698,2.815616,2.874224,2.925799,%
+    2.971449,3.103925,3.124150,3.248516,3.271700,3.597754,3.770097,4.224546,4.602496,5.847810}
+\latencyrow{4}{GPT-OSS 20B}{blue}{0.947164}{1.967935}{2.363614}{3.442602}{0.438788,0.441026,0.444573,0.526446,0.541183,0.548666,0.692568,0.702124,0.710619,0.731626,%
+    0.756542,0.831885,0.876014,0.936832,0.947164,0.988276,1.052486,1.066254,1.068658,1.230717,%
+    1.275355,1.464273,1.508689,1.520219,1.646334,1.688186,1.774316,1.911825,1.915139,1.941367,%
+    1.994504,2.008640,2.074987,2.121150,2.162246,2.181823,2.183471,2.225240,2.249300,2.254563,%
+    2.276914,2.302126,2.313379,2.334795,2.363614,2.391071,2.405279,2.436968,2.470439,2.532442,%
+    2.604670,2.693298,2.961337,2.970266,3.188139,3.422393,3.442602,3.923302,4.335199,4.627872}
+\latencyrow{5}{Ministral 3 8B}{teal}{1.597186}{1.990378}{2.326396}{3.032671}{0.574120,0.597885,0.636662,0.640878,0.646891,0.789208,0.850981,0.861674,0.963095,1.160421,%
+    1.472391,1.501694,1.564044,1.588161,1.597186,1.621409,1.663275,1.676844,1.788478,1.788957,%
+    1.790399,1.800306,1.802857,1.812478,1.821655,1.935000,1.962410,1.975285,1.976221,1.980449,%
+    2.000307,2.007280,2.076578,2.091125,2.091516,2.116305,2.119303,2.124601,2.137583,2.156373,%
+    2.158572,2.191048,2.207017,2.300831,2.326396,2.346264,2.352512,2.409441,2.478946,2.481538,%
+    2.527746,2.535009,2.747791,2.787590,2.888093,2.987880,3.032671,3.503820,3.746049,5.082781}
+\latencyrow{6}{Command R7B}{gold}{1.515113}{2.196195}{2.489169}{3.060120}{0.362686,0.364679,0.384892,0.470441,0.481350,0.482497,0.484311,0.504364,0.549851,1.331787,%
+    1.434267,1.451861,1.487933,1.502042,1.515113,1.525204,1.566560,1.636569,1.648508,1.745811,%
+    1.758720,1.840138,1.848779,1.853391,1.904722,1.911104,1.993160,2.124429,2.128441,2.179270,%
+    2.213120,2.227233,2.233377,2.238760,2.265066,2.285167,2.352814,2.372163,2.398838,2.412491,%
+    2.428367,2.432768,2.458632,2.468475,2.489169,2.491424,2.491890,2.494999,2.509572,2.528009,%
+    2.563494,2.565290,2.574630,2.595954,2.601802,2.771361,3.060120,3.065108,3.371676,4.983274}
+\end{tikzpicture}\par
+\vspace{6pt}
+Llama had the lowest 95th-percentile response time at 0.84 seconds. Gemma had the second-fastest median at 1.04 seconds, yet its 95th percentile reached 4.97 seconds, the slowest of the seven models.\par
+\vspace{17pt}
+
+\subhead{Share of attempts that passed by each deadline}
+\note{Each step represents a passing reply. The denominator stays at 60 attempts per model, including unsuccessful requests. Dashed lines mark one, two and three seconds.}
+\vspace{8pt}
+% Plot 3. All passing completion times in seconds, clipped at the five-second horizon.
+\begin{tikzpicture}[x=70pt,y=3.04pt,font=\small,text=ink]
+  \foreach \y/\pct in {0/0,12/20,24/40,36/60,48/80,60/100}{
+    \draw[grid] (0,\y) -- (5,\y);
+    \node[left,text=muted] at (0,\y) {\pct\%};
+  }
+  \foreach \s in {1,2,3}{\draw[muted!55,dashed] (\s,0) -- (\s,60);}
+  \foreach \s in {0,...,5}{\node[below,text=muted] at (\s,0) {\s};}
+  \node[below=14pt] at (2.5,0) {Full response deadline (seconds)};
+  \newcommand{\deadline}[4]{%
+    \begin{scope}
+      \clip (0,-0.25) rectangle (5,60);
+      \draw[#2,line width=1.25pt,line join=round] (0,0)
+        foreach \t [count=\k] in {#4} { -| (\t,\k) } -- ++(5,0);
+    \end{scope}
+    \draw[#2,line width=1.5pt] (5.19,#1) -- (5.44,#1);
+    \node[right] at (5.46,#1) {#3};}
+\deadline{51}{blue}{GPT-OSS 20B}{0.438788,0.441026,0.444573,0.526446,0.541183,0.548666,0.692568,0.702124,0.710619,0.731626,%
+    0.756542,0.831885,0.876014,0.936832,0.947164,0.988276,1.052486,1.066254,1.068658,1.230717,%
+    1.275355,1.464273,1.508689,1.520219,1.688186,1.774316,1.911825,1.915139,1.941367,1.994504,%
+    2.008640,2.074987,2.121150,2.162246,2.181823,2.225240,2.249300,2.254563,2.276914,2.302126,%
+    2.313379,2.334795,2.363614,2.470439,2.532442,2.604670,2.961337,2.970266,3.188139,3.422393,%
+    3.442602,3.923302,4.335199,4.627872}
+\deadline{44}{teal}{Ministral 3 8B}{0.574120,0.597885,0.636662,0.640878,0.646891,0.789208,0.850981,0.861674,0.963095,1.160421,%
+    1.472391,1.501694,1.564044,1.588161,1.597186,1.621409,1.663275,1.676844,1.788478,1.790399,%
+    1.802857,1.812478,1.821655,1.962410,1.976221,1.980449,2.007280,2.076578,2.091516,2.116305,%
+    2.119303,2.124601,2.156373,2.191048,2.207017,2.300831,2.326396,2.352512,2.409441,2.478946,%
+    2.481538,2.535009,2.747791,2.787590,2.888093,3.032671,3.746049,5.082781}
+\deadline{37}{purple}{Granite 4.2 8B}{0.396262,0.397456,0.401689,0.538377,0.779193,0.783634,0.788557,0.925756,0.980753,1.113941,%
+    1.470611,1.562798,1.591213,1.651139,1.725013,1.805026,1.833805,1.836454,1.840990,1.911626,%
+    1.938652,2.007484,2.080835,2.118059,2.180194,2.203460,2.219908,2.228770,2.278252,2.421373,%
+    2.422033,2.508296,2.690698,2.874224,2.971449,3.103925,3.124150,3.271700,3.597754,3.770097,%
+    4.224546,4.602496,5.847810}
+\deadline{30}{rose}{Gemma 3 4B}{0.302759,0.477604,0.499360,0.509368,0.547240,0.817644,0.840948,0.851644,0.871291,0.885178,%
+    0.905919,0.933052,0.962646,0.973159,0.978006,0.979795,0.995010,1.010141,1.020533,1.037920,%
+    1.046257,1.163685,1.216734,1.225318,1.226737,1.597334,1.780204,1.844878,2.106477,2.125447,%
+    2.441647,2.535637,3.106889,4.007057,4.974667,5.583765,8.426767}
+\deadline{23}{rust}{Llama 3.1 8B}{0.249843,0.275608,0.278914,0.280915,0.281452,0.314836,0.325612,0.346063,0.354717,0.368528,%
+    0.394262,0.402136,0.429026,0.430649,0.446927,0.453898,0.468819,0.474267,0.476048,0.478715,%
+    0.502156,0.520520,0.531632,0.538816,0.546902,0.548143,0.550839,0.553857,0.590404,0.622143,%
+    0.709717,0.775331,0.792988,0.872421}
+\deadline{16}{ocean}{Qwen3 VL 8B}{0.555645,0.565858,0.567339,0.591736,0.618256,0.622162,0.683823,0.695151,0.725924,1.246572,%
+    1.346059,1.379504,1.652596,1.709202,1.780181,1.818882,1.825963,1.877867,1.903691,1.909211,%
+    1.950554,1.970523,1.985701,2.035211,2.038503,2.057602,2.215450,2.243523,2.411263,2.518820,%
+    2.541857}
+\deadline{9}{gold}{Command R7B}{0.362686,0.364679,0.384892,0.470441,0.481350,0.482497,0.484311,0.504364,0.549851,1.331787,%
+    1.434267,1.451861,1.487933,1.840138,1.853391,1.904722,1.911104,2.124429,2.213120,2.227233,%
+    2.233377,2.285167,2.398838,2.412491,2.468475,2.491424,2.494999,2.574630,4.983274}
+\end{tikzpicture}\par
+\vspace{6pt}
+All 34 of Llama's passing replies arrived within one second. At two seconds Llama still led GPT-OSS by four passes. At three seconds GPT-OSS led with 48, followed by Ministral with 45.\par
+\footer
+\newpage
+
+% Plot 4. Passes by scenario.
+\heading{Where scheduling errors occurred}
+Models handled the midnight request correctly in only \textbf{25 of 70} attempts. They correctly left the calendar empty in 66 of 70 attempts when the speaker made a vague suggestion to meet.\par
+\vspace{14pt}
+
+\subhead{Passes out of ten attempts per scenario}
+% Values follow the six fixed prompts in case-matrix.csv.
+\begin{tikzpicture}[x=71pt,y=-20pt,font=\small,text=ink]
+  \foreach \labeltext [count=\n from 0] in {Appointment,Incomplete,Midnight,No event,Reschedule,Cancel}{
+    \node[font=\footnotesize\bfseries] at (\n,-0.9) {\labeltext};
+  }
+  \newcommand{\modelrow}[3]{%
+    \node[left=3pt] at (-0.5,#1) {#2};
+    \foreach \score [count=\col from 0] in {#3}{
+      \pgfmathtruncatemacro{\shadelevel}{6+9*\score}
+      \fill[teal!\shadelevel] (\col-0.49,#1-0.47) rectangle (\col+0.49,#1+0.47);
+      \ifnum\score>6 \def\numcolor{white}\else \def\numcolor{ink}\fi
+      \node[text=\numcolor,font=\small\bfseries] at (\col,#1) {\score};
+    }}
+  \modelrow{0}{\refmodel}{8,9,7,10,10,10}
+  \modelrow{1}{Ministral 3 8B}{8,10,0,10,10,10}
+  \modelrow{2}{Granite 4.2 8B}{10,5,0,10,10,8}
+  \modelrow{3}{Gemma 3 4B}{0,8,9,6,7,7}
+  \modelrow{4}{Llama 3.1 8B}{6,5,0,10,4,9}
+  \modelrow{5}{Qwen3 VL 8B}{0,2,0,10,9,10}
+  \modelrow{6}{Command R7B}{0,0,9,10,0,10}
+  \node[left=3pt,font=\small\bfseries] at (-0.5,7.1) {Total of 70};
+  \foreach \total [count=\n from 0] in {32,39,25,66,50,64}{
+    \node[font=\small\bfseries] at (\n,7.1) {\total};
+  }
+\end{tikzpicture}\par
+\vspace{4pt}
+\note{Checks covered JSON structure, event count, action, event ID and local start time where applicable. For incomplete requests the model had to give the right day and mark its confidence as low.}
+\vspace{10pt}
+
+GPT-OSS passed seven midnight trials and Ministral passed none. Across the other five prompts, Ministral led 48 to 47. The overall ranking therefore depends on how often users make requests like the midnight example.\par
+\vspace{11pt}
+
+\subhead{First recorded failure across 144 unsuccessful attempts}
+% Plot 5. One category per unsuccessful request.
+\begin{tikzpicture}[x=4.45pt,y=-19pt,font=\small,text=ink]
+  \foreach \n in {0,10,...,80}{
+    \draw[grid] (\n,-0.5) -- (\n,7.5);
+    \node[below,text=muted] at (\n,7.5) {\n};
+  }
+  \node[below=14pt] at (40,7.5) {Failed attempts};
+  \newcommand{\failure}[4]{%
+    \node[left=3pt] at (0,#1) {#2};
+    \fill[#4] (0,#1-0.29) rectangle (#3,#1+0.29);
+    \node[right=2pt,font=\small\bfseries] at (#3,#1) {#3};}
+  \failure{0}{Wrong date}{78}{teal}
+  \failure{1}{Invalid JSON or schema}{17}{muted!75}
+  \failure{2}{Wrong time of day}{15}{teal}
+  \failure{3}{Wrong event count}{14}{muted!75}
+  \failure{4}{Wrong confidence}{12}{muted!75}
+  \failure{5}{Missing or invalid time}{6}{muted!75}
+  \failure{6}{Wrong event ID}{1}{muted!75}
+  \failure{7}{Request failure}{1}{muted!75}
+\end{tikzpicture}\par
+\vspace{8pt}
+\textbf{Date and clock errors accounted for 93 of 144 failures} (64.6\%). The scorer recorded only the first failed check for each attempt, so these counts can miss additional errors in the same reply.\par
+\footer
+\newpage
+
+\heading{Throughput, cost and matched response times}
+% Plot 6. Median completion tokens per second and total reported US cents.
+\begin{tikzpicture}[x=1pt,y=-18pt,font=\small,text=ink]
+  \node[font=\small\bfseries] at (95,-1.1) {Median output tokens per second};
+  \node[font=\small\bfseries] at (315,-1.1) {Total reported cost (US cents)};
+  \foreach \v in {0,50,...,200}{
+    \draw[grid] ({.72*\v},-.5) -- ({.72*\v},6.5);
+    \node[below,text=muted] at ({.72*\v},6.5) {\v};}
+  \foreach \v in {0,0.3,0.6,0.9,1.2,1.5}{
+    \draw[grid] ({220+118*\v},-.5) -- ({220+118*\v},6.5);
+    \node[below,text=muted] at ({220+118*\v},6.5) {\v};}
+  \newcommand{\usage}[5]{%
+    \node[left=3pt] at (0,#1) {#2};
+    \fill[#3] (0,#1-.27) rectangle ({.72*#4},#1+.27);
+    \node[right,font=\footnotesize] at ({.72*#4},#1) {#4};
+    \fill[#3] (220,#1-.27) rectangle ({220+118*#5},#1+.27);
+    \node[right,font=\footnotesize] at ({220+118*#5},#1) {#5};}
+\usage{0}{Llama 3.1 8B}{teal}{226.6}{0.310}
+\usage{1}{Qwen3 VL 8B}{teal}{97.6}{1.363}
+\usage{2}{Granite 4.2 8B}{teal}{96.1}{0.273}
+\usage{3}{GPT-OSS 20B}{blue}{92.0}{0.550}
+\usage{4}{Ministral 3 8B}{teal}{90.7}{0.613}
+\usage{5}{Gemma 3 4B}{teal}{87.2}{0.277}
+\usage{6}{Command R7B}{teal}{72.5}{0.346}
+\end{tikzpicture}\par
+\vspace{4pt}
+\note{Llama had the highest median output rate. Granite had the lowest reported total cost. Provider token counts may include hidden reasoning, and tokenizers differ across models.}
+\vspace{12pt}
+\subhead{Full response time compared with GPT-OSS 20B}
+% Plot 7. Each difference is the smaller model's time minus GPT-OSS time in seconds.
+\begin{tikzpicture}[x=36.6pt,y=-19pt,font=\small,text=ink]
+  \foreach \s in {-4,-2,0,2,4,6}{
+    \draw[grid] (\s,-.5) -- (\s,5.5);
+    \node[below,text=muted] at (\s,5.5) {$\s$};
+  }
+  \draw[ink] (0,-.5) -- (0,5.5);
+  \node[below=13pt] at (1,5.5) {Smaller model minus GPT-OSS (seconds)};
+  \newcommand{\matchedrow}[4]{%
+    \node[left=3pt] at (-4.2,#1) {#2};
+    \foreach \d in {#4}{
+      \ifdim\d pt<0pt \def\dotcolor{teal}\else\def\dotcolor{rust}\fi
+      \fill[\dotcolor,opacity=.56] (\d,{#1+.33*rand}) circle (1.35pt);
+    }
+    \diamondmark{#3}{#1}}
+\matchedrow{0}{Llama 3.1 8B}{-1.3809515}{-1.821496,-0.254386,-0.968361,-0.243915,-1.473754,0.109813,-1.758224,-1.760614,-3.781342,-0.195120,%
+    -0.582115,-0.615497,-0.421209,-0.580462,-1.986275,-1.343667,-1.737558,-0.961787,-1.418236,-1.565478,%
+    -1.834214,0.037260,-1.713004,-2.857510,2.543925,-0.463899,-1.756394,-2.163914,-0.671556,-2.494394,%
+    -1.449065,-1.653232,-3.834884,-1.966223,0.103570,-1.024191,-1.660331,-1.686424,-3.048340,-0.582042,%
+    -1.211007,-1.136494,-1.118083,-3.441020,-0.787206,-0.699085,-1.902635,-0.949743,-2.586441,-0.256721,%
+    0.295250,-1.623613,-2.475336,-0.561178,-0.257359,-0.591852,-1.462652,-2.157743,-0.247532,-1.563414}
+\matchedrow{1}{Gemma 3 4B}{-0.2361790}{-2.011811,1.168106,-1.428372,0.532750,-1.205465,-0.138267,-0.317368,-1.171110,0.639468,-0.234191,%
+    1.501734,-0.057476,-0.224520,-0.160335,-0.521650,3.809449,-0.238167,-0.546043,-1.137349,-0.005646,%
+    -1.564331,-0.186491,0.259824,-2.384473,-1.185131,0.057981,-1.297119,0.574447,0.269570,-0.555982,%
+    6.351780,-0.148086,-3.962725,-1.466561,-0.166216,0.697148,4.581580,-1.847884,-2.432461,-0.571611,%
+    -0.317805,-0.938666,-0.668575,-2.990250,-0.521418,-0.140215,-1.573427,0.504849,1.045720,2.453340,%
+    1.302286,0.233511,-0.488278,-0.366646,0.153552,-1.195167,0.419259,-1.675946,-0.027086,-1.449906}
+\matchedrow{2}{Qwen3 VL 8B}{-0.2284590}{-0.097929,1.363900,0.875529,-0.951253,0.284898,-0.284379,-0.391074,-2.277597,0.080979,0.976472,%
+    -0.194200,-0.134785,0.495412,-0.199901,0.051647,-1.627772,0.526522,-0.228459,-0.222247,0.081533,%
+    0.807784,-1.288182,-1.451870,-0.400812,0.720926,-0.458032,-0.628751,-0.328908,-1.462183,-1.415047,%
+    0.156700,-2.086015,-0.891511,0.250578,0.738580,-0.145704,0.018283,-1.492048,-0.148062,-0.434404,%
+    -1.269457,-0.174160,-3.389446,-0.502800,0.381924,-0.886101,0.710346,-1.308741,1.327884,1.361195,%
+    -0.776502,-1.590762,-0.284278,1.787194,-0.652387,-0.281034,-0.695459,0.029199,-0.970741}
+\matchedrow{3}{Granite 4.2 8B}{0.0197440}{2.289117,3.468004,4.159624,2.123048,-1.711503,0.097351,-0.081411,-0.752078,-2.688561,-0.144921,%
+    1.937392,0.954998,-0.304668,0.436489,-0.498316,0.155348,-1.307999,0.325116,-0.167650,0.234266,%
+    -0.752079,0.344846,-1.710510,-1.771254,-0.069106,1.215184,-1.701999,-0.727416,-0.158607,-1.261525,%
+    0.203265,-0.529550,-3.157261,-1.015072,0.334620,0.573574,-0.003091,0.196793,-1.851389,-0.430196,%
+    -0.124517,-0.075371,0.042579,-3.336145,-0.087905,2.040983,0.534728,1.146018,-0.453041,1.201007,%
+    3.221431,-0.152357,-0.279568,0.049742,2.392524,1.639652,1.030082,0.993084,0.587495,0.778077}
+\matchedrow{4}{Ministral 3 8B}{0.0386475}{0.039133,2.989507,0.288035,1.096389,-0.027098,0.195636,-0.045941,-0.334488,0.747582,0.105708,%
+    1.270185,1.980185,0.260971,1.921626,-0.110572,0.038162,0.384177,1.026320,-0.046230,1.509316,%
+    -0.314154,0.350420,-0.560414,-0.940855,-0.448994,1.136325,-0.200336,-1.030748,-0.085490,-0.660393,%
+    0.116061,-0.577719,-3.155481,-0.534726,0.129547,-0.058173,0.179681,-0.422383,-1.878558,-0.234000,%
+    0.431125,0.207478,0.571297,-2.132903,0.091763,1.556873,-0.456071,1.203591,-1.298062,0.886567,%
+    1.458614,-0.164543,-0.082173,-0.025033,1.056852,0.945168,-0.119712,-0.624221,0.114432,-0.495154}
+\matchedrow{5}{Command R7B}{0.0739890}{0.155096,2.615134,0.740181,1.147570,0.249297,-0.078340,-0.313467,-0.900528,-2.883338,-0.070742,%
+    0.711676,0.706234,-0.152273,0.838468,0.091041,0.720683,0.095018,0.983201,0.204480,0.515068,%
+    -0.551888,0.045523,0.056937,-1.920351,0.239869,0.526837,0.494447,-0.621338,-0.464667,-0.954762,%
+    -0.081827,0.308931,-2.136448,-1.361511,4.538701,0.482107,0.938970,-0.700036,-0.867972,-0.467206,%
+    0.209290,0.684129,-0.032286,-1.358012,-0.683766,1.141446,0.007767,0.989711,-1.324768,1.701872,%
+    1.197145,-0.074893,-0.368464,-0.371650,1.553541,0.102287,1.123741,-0.425400,-0.045096,-0.117625}
+\end{tikzpicture}\par
+\note{Each dot pairs two completed replies for the same scenario and round. Dots left of zero favor the smaller model. Diamonds mark the median paired difference.}
+\vspace{11pt}
+\subhead{Model totals and paired results}
+{\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+\textbf{Model} & Tokens/s & US cents & Matched pairs & Faster replies & Median gap (s)\\
+\midrule
+\refmodel       & 92.0 & 0.550 & --- & --- & ---\\
+Ministral 3 8B & 90.7 & 0.613 & 60 & 29 & $+0.039$\\
+Granite 4.2 8B & 96.1 & \best{0.273} & 60 & 30 & $+0.020$\\
+Gemma 3 4B & 87.2 & 0.277 & 60 & 41 & $-0.236$\\
+Llama 3.1 8B & \best{226.6} & 0.310 & 60 & 55 & $-1.381$\\
+Qwen3 VL 8B & 97.6 & 1.363 & 59 & 38 & $-0.228$\\
+Command R7B & 72.5 & 0.346 & 60 & 27 & $+0.074$\\
+\bottomrule
+\end{tabular*}\par}
+\vspace{5pt}
+\note{Rates use full request time. Cost covers 59 Qwen replies and 60 for each other model. The \emph{Faster replies} column counts pairs in which the smaller model finished first, regardless of whether it passed.}
+\vspace{12pt}
+\textbf{Interpretation.} Llama finished ahead of GPT-OSS in 55 of 60 pairs, but GPT-OSS passed 20 more requests overall. These results cover six repeated prompts. Cloud routing, tokenization and reasoning settings varied, so the study cannot isolate the effect of parameter count.\par
+\footer
+\end{document}
