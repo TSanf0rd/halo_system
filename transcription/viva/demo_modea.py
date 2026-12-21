@@ -369,9 +369,11 @@ async def run_modea_demo(
         ),
     )
 
-    # Trigger Halo's opening greeting once the pipeline starts
-    @transport.event_handler("on_first_participant_joined")
-    async def on_first_participant_joined(transport, participant):
+    # Trigger Halo's opening greeting once the pipeline is ready.
+    # NOTE: LocalAudioTransport does NOT fire "on_first_participant_joined"
+    # (that's a WebRTC/Daily concept).  Use the task-level event instead.
+    @task.event_handler("on_pipeline_started")
+    async def on_pipeline_started(task, *args, **kwargs):
         await task.queue_frames([LLMRunFrame()])
 
     # --- Run ---
